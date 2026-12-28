@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Album Admin — Somendra Paul Studio</title>
+<style>
+  :root{ --bg:#17100d; --card:#241a15; --line:#4a3527; --text:#f7ead2; --muted:#cbb694; --gold:#d9b45c; --maroon:#57101f; --ok:#7fc97f; --err:#ff9a8a; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:system-ui,-apple-system,'Segoe UI',sans-serif; background:radial-gradient(120% 140% at 50% 0%, #5a1220 0%, #2a0a12 55%, #17100d 100%); color:var(--text); min-height:100dvh; }
+  .wrap{ max-width:880px; margin:0 auto; padding:28px 18px 60px; }
+  h1{ font-family:Georgia,'Times New Roman',serif; font-weight:600; margin:0 0 4px; font-size:30px; }
+  h2{ font-family:Georgia,'Times New Roman',serif; font-weight:600; margin:0 0 14px; font-size:21px; }
+  .sub{ color:var(--muted); margin:0 0 24px; }
+  .card{ background:color-mix(in srgb, var(--card) 88%, transparent); border:1px solid var(--line); border-radius:16px; padding:22px; margin-bottom:18px; }
+  label{ display:block; font-size:13.5px; font-weight:600; margin:14px 0 6px; color:var(--muted); }
+  input[type="text"],input[type="password"],input[type="number"],textarea,select{
+    width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
+    background:#1c130e; color:var(--text); font:inherit; font-size:15px; }
+  input[type="file"]{ width:100%; padding:12px; border:1px dashed var(--line); border-radius:10px; background:#1c130e; color:var(--text); font:inherit; font-size:14px; }
+  textarea{ min-height:76px; resize:vertical; }
+  .row{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:640px){ .row{ grid-template-columns:1fr; } }
+  .check{ display:flex; align-items:center; gap:10px; margin-top:16px; font-size:15px; }
+  .check input{ width:20px; height:20px; accent-color:var(--gold); }
+  .btn{ min-height:46px; padding:11px 22px; border-radius:999px; border:1px solid rgba(217,180,92,.6);
+    background:var(--maroon); color:#f7ead2; font-weight:700; font-size:15px; cursor:pointer; font-family:inherit; }
+  .btn:hover:not(:disabled){ filter:brightness(1.25); }
+  .btn:disabled{ opacity:.45; cursor:default; }
+  .btn.ghost{ background:transparent; }
+  .btn.small{ min-height:38px; padding:7px 15px; font-size:13.5px; }
+  .btn.danger{ border-color:rgba(255,154,138,.6); color:var(--err); background:transparent; }
+  .msg{ margin:14px 0 0; font-size:14.5px; min-height:20px; }
+  .msg.ok{ color:var(--ok); } .msg.err{ color:var(--err); }
+  progress{ width:100%; height:14px; accent-color:var(--gold); margin-top:14px; display:none; }
+  .album-row{ display:flex; gap:16px; padding:16px 0; border-top:1px solid var(--line); align-items:flex-start; }
+  .album-row:first-of-type{ border-top:none; }
+  .album-row img{ width:64px; height:96px; object-fit:cover; border-radius:6px; background:#380a14; flex:none; }
+  .album-info{ flex:1; min-width:0; }
+  .album-info h3{ margin:0 0 3px; font-size:16.5px; }
+  .album-info p{ margin:0; color:var(--muted); font-size:13.5px; line-height:1.5; }
+  .tag{ display:inline-block; padding:2px 10px; border-radius:999px; border:1px solid var(--line); font-size:12px; margin-left:8px; vertical-align:2px; }
+  .tag.pub{ color:var(--ok); border-color:rgba(127,201,127,.5); }
+  .tag.priv{ color:var(--err); border-color:rgba(255,154,138,.5); }
+  .album-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  ol.setup{ line-height:1.75; padding-left:22px; margin:8px 0; }
+  code{ background:#1c130e; border:1px solid var(--line); border-radius:6px; padding:1px 7px; font-size:13.5px; }
+  a{ color:var(--gold); }
+  .hidden{ display:none !important; }
+  .hint{ color:var(--muted); font-size:13px; margin:6px 0 0; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>Album Admin</h1>
+      <p class="sub">Somendra Paul Studio — upload album PDFs for your portfolio.</p>
+    </div>
+    <button class="btn ghost hidden" id="logoutBtn" type="button">Log out</button>
+  </div>
+
+  <!-- Setup pending -->
+  <section class="card hidden" id="setupCard">
+    <h2>One-time setup needed</h2>
+    <p class="sub" style="margin-bottom:8px">The admin is built, but storage and login are not switched on yet. Do these steps once in Vercel — never share your password with anyone, type it only in Vercel:</p>
+    <ol class="setup">
+      <li>Open <a href="https://vercel.com/dashboard" target="_blank" rel="noopener">vercel.com/dashboard</a> and open your <b>somendrapaul</b> project.</li>
+      <li>Go to <b>Storage</b> → <b>Create Database</b> → <b>Blob</b> → name it <code>albums</code>, access <b>Public</b>, region <b>Mumbai (bom1)</b> if offered → <b>Create</b>, then <b>Connect</b> it to this project. This adds <code>BLOB_READ_WRITE_TOKEN</code> automatically.</li>
+      <li>Go to <b>Settings → Environment Variables</b> and add for <b>Production</b>:
+        <br />• <code>ADMIN_PASSWORD</code> — a strong password only you know (this becomes your admin login password; username is <code>admin</code>)
+        <br />• <code>SESSION_SECRET</code> — a long random text, at least 32 characters (mash the keyboard or use a password generator)</li>
+      <li>Go to <b>Deployments</b> → latest deployment → <b>⋯ → Redeploy</b>.</li>
+      <li>Come back to this page and log in.</li>
+    </ol>
+    <p class="hint" id="missingList"></p>
+    <p class="hint">Free plan note: Vercel Blob Hobby includes about 1 GB storage and 10 GB transfer per month; if exceeded, Blob pauses until the next cycle. Compress album PDFs before uploading (aim under 50 MB each) so many albums fit.</p>
+  </section>
+
+  <!-- Login -->
+  <section class="card hidden" id="loginCard">
+    <h2>Log in</h2>
+    <form id="loginForm">
+      <label for="username">Username</label>
+      <input type="text" id="username" autocomplete="username" value="admin" required />
+      <label for="password">Password</label>
+      <input type="password" id="password" autocomplete="current-password" required />
+      <p style="margin-top:20px"><button class="btn" type="submit" id="loginBtn">Log in</button></p>
+      <p class="msg" id="loginMsg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- Admin -->
+  <div class="hidden" id="adminArea">
+    <section class="card">
+      <h2 id="formTitle">Add album</h2>
+      <form id="albumForm">
+        <label for="fTitle">Album title *</label>
+        <input type="text" id="fTitle" maxlength="140" placeholder="e.g. Wedding Album — Kolkata" required />
+        <div class="row">
+          <div>
+            <label for="fCategory">Category</label>
+            <input type="text" id="fCategory" maxlength="60" placeholder="e.g. Wedding Album" />
+          </div>
+          <div>
+            <label for="fYear">Year</label>
+            <input type="number" id="fYear" min="1900" max="2100" placeholder="2026" />
+          </div>
+        </div>
+        <label for="fDesc">Description</label>
+        <textarea id="fDesc" maxlength="600" placeholder="Short line about this album (optional)"></textarea>
+        <label for="fPdf">Album PDF <span id="pdfRequired">*</span></label>
+        <input type="file" id="fPdf" accept="application/pdf,.pdf" />
+        <p class="hint">12×18 cover + 12×36 inside spreads work best. Max 250 MB — smaller is better for the free storage limit.</p>
+        <label for="fCover">Cover image (optional)</label>
+        <input type="file" id="fCover" accept="image/jpeg,image/png,image/webp" />
+        <p class="hint">Leave empty to use the PDF's first page as the cover automatically.</p>
+        <div class="row">
+          <div>
+            <label for="fVisibility">Visibility</label>
+            <select id="fVisibility">
+              <option value="public">Public — show in portfolio</option>
+              <option value="private">Private — hidden from portfolio</option>
+            </select>
+          </div>
+          <div>
+            <label for="fOrder">Order (smaller shows first)</label>
+            <input type="number" id="fOrder" value="0" min="-999" max="999" />
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="fFeatured" /> Featured album (shows first)</label>
+        <progress id="uploadProgress" max="100" value="0"></progress>
+        <p style="margin-top:20px; display:flex; gap:10px; flex-wrap:wrap">
+          <button class="btn" type="submit" id="saveBtn">Upload album</button>
+          <button class="btn ghost hidden" type="button" id="cancelEditBtn">Cancel edit</button>
+        </p>
+        <p class="msg" id="formMsg" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Your albums</h2>
+      <div id="albumList"><p class="sub">Loading…</p></div>
+      <p class="msg" id="listMsg" role="status"></p>
+    </section>
+  </div>
+
+  <p class="hint"><a href="/">← Back to portfolio</a></p>
+</div>
+
+<script type="module">
+import { upload } from 'https://esm.sh/@vercel/blob@3.0.1/client';
+
+const $ = id => document.getElementById(id);
+let editingId = null;
+let albums = [];
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Request': '1', ...(options.headers || {}) },
+  });
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (!res.ok) throw new Error(data.error || ('Request failed (' + res.status + ')'));
+  return data;
+}
+function setMsg(el, text, ok) {
+  el.textContent = text || '';
+  el.className = 'msg ' + (text ? (ok ? 'ok' : 'err') : '');
+}
+
+async function refreshSession() {
+  const s = await api('/api/admin/session');
+  $('setupCard').classList.toggle('hidden', s.configured);
+  if (!s.configured) {
+    $('missingList').textContent = 'Still missing: ' + s.missing.join(', ');
+  }
+  $('loginCard').classList.toggle('hidden', !s.configured || s.authenticated);
+  $('adminArea').classList.toggle('hidden', !s.authenticated);
+  $('logoutBtn').classList.toggle('hidden', !s.authenticated);
+  if (s.username) $('username').value = s.username;
+  if (s.authenticated) loadAlbums();
+}
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('loginBtn').disabled = true;
+  setMsg($('loginMsg'), 'Logging in…', true);
+  try {
+    await api('/api/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: $('username').value.trim(), password: $('password').value }),
+    });
+    $('password').value = '';
+    setMsg($('loginMsg'), '');
+    await refreshSession();
+  } catch (err) {
+    setMsg($('loginMsg'), err.message, false);
+  } finally { $('loginBtn').disabled = false; }
+});
+
+$('logoutBtn').addEventListener('click', async () => {
+  try { await api('/api/admin/logout', { method: 'POST', body: '{}' }); } catch {}
+  refreshSession();
+});
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function loadAlbums() {
+  try {
+    const data = await api('/api/admin/albums');
+    albums = data.albums || [];
+    renderList();
+  } catch (err) {
+    setMsg($('listMsg'), err.message, false);
+    if (/log in/i.test(err.message)) refreshSession();
+  }
+}
+
+function renderList() {
+  const box = $('albumList');
+  if (!albums.length) {
+    box.innerHTML = '<p class="sub">No albums yet. Upload your first album PDF above.</p>';
+    return;
+  }
+  box.innerHTML = albums.map(a => `
+    <div class="album-row">
+      ${a.coverUrl ? `<img src="${esc(a.coverUrl)}" alt="" loading="lazy" />` : '<img alt="" />'}
+      <div class="album-info">
+        <h3>${esc(a.title)}<span class="tag ${a.visibility === 'private' ? 'priv' : 'pub'}">${a.visibility === 'private' ? 'Private' : 'Public'}</span>${a.featured ? '<span class="tag">Featured</span>' : ''}</h3>
+        <p>${esc([a.category, a.year, a.pageCount ? a.pageCount + ' pages' : '', a.fileSize ? (a.fileSize / 1048576).toFixed(1) + ' MB' : ''].filter(Boolean).join(' · '))}</p>
+        ${a.description ? `<p>${esc(a.description)}</p>` : ''}
+        <div class="album-actions">
+          <button class="btn small ghost" data-act="edit" data-id="${esc(a.id)}">Edit</button>
+          <button class="btn small ghost" data-act="toggle" data-id="${esc(a.id)}">${a.visibility === 'private' ? 'Make public' : 'Make private'}</button>
+          <a class="btn small ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="/#albums" target="_blank" rel="noopener">View portfolio</a>
+          <button class="btn small danger" data-act="delete" data-id="${esc(a.id)}">Delete</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+$('albumList').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const album = albums.find(a => a.id === btn.dataset.id);
+  if (!album) return;
+  if (btn.dataset.act === 'edit') startEdit(album);
+  if (btn.dataset.act === 'toggle') {
+    btn.disabled = true;
+    try {
+      await api('/api/admin/albums', {
+        method: 'PUT',
+        body: JSON.stringify({ ...album, visibility: album.visibility === 'private' ? 'public' : 'private' }),
+      });
+      setMsg($('listMsg'), 'Visibility updated.', true);
+      loadAlbums();
+    } catch (err) { setMsg($('listMsg'), err.message, false); btn.disabled = false; }
+  }
+  if (btn.dataset.act === 'delete') {
+    if (!confirm('Delete "' + album.title + '" permanently? Its PDF and cover will be removed.')) return;
+    btn.disabled = true;
+    try {
+      await api('/api/admin/albums?id=' + encodeURIComponent(album.id), { method: 'DELETE' });
+      setMsg($('listMsg'), 'Album deleted.', true);
+      if (editingId === album.id) cancelEdit();
+      loadAlbums();
+    } catch (err) { setMsg($('listMsg'), err.message, false); btn.disabled = false; }
+  }
+});
+
+function startEdit(album) {
+  editingId = album.id;
+  $('formTitle').textContent = 'Edit album';
+  $('saveBtn').textContent = 'Save changes';
+  $('pdfRequired').textContent = '(leave empty to keep current PDF)';
+  $('cancelEditBtn').classList.remove('hidden');
+  $('fTitle').value = album.title || '';
+  $('fCategory').value = album.category || '';
+  $('fYear').value = album.year || '';
+  $('fDesc').value = album.description || '';
+  $('fVisibility').value = album.visibility === 'private' ? 'private' : 'public';
+  $('fOrder').value = album.order || 0;
+  $('fFeatured').checked = album.featured === true;
+  $('fPdf').value = ''; $('fCover').value = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function cancelEdit() {
+  editingId = null;
+  $('albumForm').reset();
+  $('formTitle').textContent = 'Add album';
+  $('saveBtn').textContent = 'Upload album';
+  $('pdfRequired').textContent = '*';
+  $('cancelEditBtn').classList.add('hidden');
+  setMsg($('formMsg'), '');
+}
+$('cancelEditBtn').addEventListener('click', cancelEdit);
+
+async function loadPdfJs() {
+  if (window.pdfjsLib) return window.pdfjsLib;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return window.pdfjsLib;
+}
+
+// Render PDF first page to a small JPEG cover + read page count, in-browser.
+async function pdfCoverAndPages(file) {
+  const pdfjs = await loadPdfJs();
+  const buf = await file.arrayBuffer();
+  const doc = await pdfjs.getDocument({ data: buf }).promise;
+  const page = await doc.getPage(1);
+  const base = page.getViewport({ scale: 1 });
+  const scale = 600 / base.width;
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(viewport.width);
+  canvas.height = Math.floor(viewport.height);
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
+  const pageCount = doc.numPages;
+  try { doc.destroy(); } catch {}
+  return { coverBlob: blob, pageCount };
+}
+
+$('albumForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const title = $('fTitle').value.trim();
+  const pdfFile = $('fPdf').files[0];
+  const coverFile = $('fCover').files[0];
+  if (!title) return setMsg($('formMsg'), 'Please write the album title.', false);
+  if (!editingId && !pdfFile) return setMsg($('formMsg'), 'Please choose the album PDF.', false);
+  if (pdfFile && pdfFile.type !== 'application/pdf' && !/\.pdf$/i.test(pdfFile.name))
+    return setMsg($('formMsg'), 'Album file must be a PDF.', false);
+  if (pdfFile && pdfFile.size > 250 * 1024 * 1024)
+    return setMsg($('formMsg'), 'PDF is over 250 MB. Please compress it first.', false);
+  if (coverFile && coverFile.size > 10 * 1024 * 1024)
+    return setMsg($('formMsg'), 'Cover image is over 10 MB.', false);
+
+  const id = editingId || ('album-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
+  const progress = $('uploadProgress');
+  $('saveBtn').disabled = true;
+  progress.style.display = 'block'; progress.value = 0;
+  try {
+    const payload = {
+      id, title,
+      category: $('fCategory').value.trim(),
+      year: $('fYear').value ? Number($('fYear').value) : null,
+      description: $('fDesc').value.trim(),
+      visibility: $('fVisibility').value,
+      featured: $('fFeatured').checked,
+      order: Number($('fOrder').value) || 0,
+    };
+    if (pdfFile) {
+      setMsg($('formMsg'), 'Preparing cover from PDF…', true);
+      let coverBlob = coverFile || null;
+      try {
+        const info = await pdfCoverAndPages(pdfFile);
+        payload.pageCount = info.pageCount;
+        if (!coverBlob) coverBlob = info.coverBlob;
+      } catch { /* cover is optional; PDF upload can still proceed */ }
+      setMsg($('formMsg'), 'Uploading PDF… 0%', true);
+      const pdfBlob = await upload('albums/pdf/' + id + '.pdf', pdfFile, {
+        access: 'public',
+        handleUploadUrl: '/api/admin/upload',
+        multipart: pdfFile.size > 50 * 1024 * 1024,
+        onUploadProgress: ({ percentage }) => {
+          progress.value = Math.round(percentage);
+          setMsg($('formMsg'), 'Uploading PDF… ' + Math.round(percentage) + '%', true);
+        },
+      });
+      payload.pdfUrl = pdfBlob.url;
+      payload.pdfPathname = pdfBlob.pathname;
+      payload.fileSize = pdfFile.size;
+      if (coverBlob) {
+        setMsg($('formMsg'), 'Uploading cover…', true);
+        const ext = coverBlob.type === 'image/png' ? 'png' : coverBlob.type === 'image/webp' ? 'webp' : 'jpg';
+        const cover = await upload('albums/cover/' + id + '.' + ext, coverBlob, {
+          access: 'public',
+          handleUploadUrl: '/api/admin/upload',
+        });
+        payload.coverUrl = cover.url;
+        payload.coverPathname = cover.pathname;
+      }
+    } else if (coverFile) {
+      const ext = coverFile.type === 'image/png' ? 'png' : coverFile.type === 'image/webp' ? 'webp' : 'jpg';
+      const cover = await upload('albums/cover/' + id + '.' + ext, coverFile, {
+        access: 'public',
+        handleUploadUrl: '/api/admin/upload',
+      });
+      payload.coverUrl = cover.url;
+      payload.coverPathname = cover.pathname;
+    }
+    setMsg($('formMsg'), 'Saving album…', true);
+    await api('/api/admin/albums', {
+      method: editingId ? 'PUT' : 'POST',
+      body: JSON.stringify(payload),
+    });
+    progress.value = 100;
+    setMsg($('formMsg'), editingId ? 'Album updated.' : 'Album uploaded. It will appear in your portfolio within a minute.', true);
+    cancelEdit();
+    setMsg($('formMsg'), 'Done. Album saved.', true);
+    loadAlbums();
+  } catch (err) {
+    setMsg($('formMsg'), err.message || 'Upload failed. Please try again.', false);
+    if (/log in/i.test(err.message || '')) refreshSession();
+  } finally {
+    $('saveBtn').disabled = false;
+    setTimeout(() => { progress.style.display = 'none'; }, 1200);
+  }
+});
+
+refreshSession().catch(err => setMsg($('loginMsg'), err.message, false));
+</script>
+</body>
+</html>

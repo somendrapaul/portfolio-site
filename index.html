@@ -842,61 +842,51 @@
         .cookie-btn{ min-height:38px; padding:8px 14px; }
       }
     </style>
-    <style id="flipbook-style">
-      /* ---------- Digital flipbooks ---------- */
-      .fb-shell{ border:1px solid var(--border); border-radius:20px; overflow:hidden; background:color-mix(in srgb, var(--card) 76%, transparent); backdrop-filter:blur(14px) saturate(1.35); -webkit-backdrop-filter:blur(14px) saturate(1.35); box-shadow:0 10px 32px color-mix(in srgb, var(--foreground) 5%, transparent); }
-      .fb-stage{ container-type:inline-size; position:relative; padding:34px 22px 26px; background:radial-gradient(120% 140% at 50% 0%, #5a1220 0%, #380a14 52%, #22060d 100%); overflow:hidden; }
-      .fb-stage::before{ content:""; position:absolute; inset:0; background-image:radial-gradient(rgba(212,175,55,.16) 1.2px, transparent 1.8px); background-size:26px 26px; pointer-events:none; }
-      .fb-book{ position:relative; width:min(100%,840px); aspect-ratio:2.2/1; margin:0 auto; perspective:1900px; transition:transform .8s cubic-bezier(.22,.8,.24,1); outline-offset:6px; }
-      .fb-book[data-pos="start"]{ transform:translateX(-25%); }
-      .fb-book[data-pos="end"]{ transform:translateX(25%); }
-      .fb-book::after{ content:""; position:absolute; left:50%; top:1.5%; bottom:1.5%; width:26px; transform:translateX(-50%); background:linear-gradient(90deg,transparent,rgba(0,0,0,.20),transparent); z-index:60; pointer-events:none; }
-      .fb-leaf{ position:absolute; top:0; left:50%; width:50%; height:100%; transform-origin:left center; transform-style:preserve-3d; transition:transform .85s cubic-bezier(.25,.75,.25,1); will-change:transform; }
-      .fb-leaf.flipped{ transform:rotateY(-180deg); }
-      .fb-page{ position:absolute; inset:0; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6% 9%; color:#3a2415; background:linear-gradient(135deg,#fffaf0,#f7ead2); box-shadow:inset 0 0 0 1px rgba(146,104,32,.28), inset 0 0 42px rgba(146,104,32,.14); }
-      .fb-page.back{ transform:rotateY(180deg); }
-      .fb-leaf .front{ border-radius:4px 12px 12px 4px; }
-      .fb-leaf .back{ border-radius:12px 4px 4px 12px; }
-      .fb-page::before{ content:""; position:absolute; inset:4.5% 5.5%; border:1px solid rgba(176,132,42,.55); border-radius:6px; pointer-events:none; }
-      .fb-page::after{ content:""; position:absolute; inset:6.5% 7.5%; border:1px solid rgba(176,132,42,.28); border-radius:4px; pointer-events:none; }
-      .fb-kicker{ font-size:clamp(8px,1.55cqw,13px); letter-spacing:.32em; text-transform:uppercase; color:#9a6b1e; margin:0 0 2.5%; font-weight:600; }
-      .fb-title{ font-family:Georgia,'Times New Roman',serif; font-size:clamp(17px,4.4cqw,40px); line-height:1.08; margin:0; font-weight:600; color:#57101f; }
-      .fb-sub{ font-size:clamp(9px,1.85cqw,16px); line-height:1.45; color:#6d4c2a; margin:3% 0 0; max-width:34ch; }
-      .fb-rule{ width:34%; height:1px; background:linear-gradient(90deg,transparent,#b0842a,transparent); margin:4% 0 0; position:relative; }
-      .fb-rule::after{ content:""; position:absolute; left:50%; top:50%; width:7px; height:7px; transform:translate(-50%,-50%) rotate(45deg); background:#b0842a; }
-      .fb-motif{ width:clamp(34px,8cqw,72px); height:auto; margin-bottom:3.5%; color:#b0842a; }
-      .fb-pageno{ position:absolute; bottom:5%; font-size:clamp(8px,1.4cqw,12px); letter-spacing:.18em; color:#9a6b1e; }
-      .fb-page.cover{ background:radial-gradient(130% 120% at 50% 0%, #7c1a2c 0%, #57101f 55%, #380a14 100%); color:#f7ead2; }
-      .fb-page.cover .fb-title{ color:#f3d98b; }
-      .fb-page.cover .fb-sub{ color:#ecd9b4; }
-      .fb-page.cover .fb-kicker{ color:#d9b45c; }
-      .fb-page.cover::before{ border-color:rgba(217,180,92,.75); }
-      .fb-page.cover::after{ border-color:rgba(217,180,92,.38); }
-      .fb-page.haldi{ background:linear-gradient(140deg,#fff6da,#f9df9a); }
-      .fb-page.mehndi{ background:linear-gradient(140deg,#f2f7e8,#d9e8c3); }
-      .fb-page.mehndi .fb-title{ color:#33511f; }
-      .fb-page.wedding{ background:linear-gradient(140deg,#fdf0ec,#f6d3c8); }
-      .fb-page.bou{ background:linear-gradient(140deg,#fbf3e4,#efdcbc); }
-      .fb-page.reception{ background:linear-gradient(140deg,#eef0fa,#d3d9f2); }
-      .fb-page.reception .fb-title{ color:#2c3260; }
-      .fb-contents{ list-style:none; margin:4% 0 0; padding:0; font-family:Georgia,'Times New Roman',serif; font-size:clamp(11px,2.3cqw,20px); line-height:1.65; color:#57101f; }
-      .fb-controls{ position:relative; display:flex; align-items:center; justify-content:center; gap:12px; margin-top:24px; flex-wrap:wrap; }
-      .fb-btn{ min-height:44px; padding:10px 20px; border-radius:999px; border:1px solid rgba(217,180,92,.55); background:rgba(255,250,240,.08); color:#f7ead2; font-weight:600; font-size:14px; cursor:pointer; }
-      .fb-btn:hover:not(:disabled){ background:rgba(255,250,240,.18); }
-      .fb-btn:disabled{ opacity:.38; cursor:default; }
-      .fb-count{ color:#ecd9b4; font-size:13px; letter-spacing:.14em; min-width:86px; text-align:center; }
-      .fb-hint{ position:relative; text-align:center; color:rgba(236,217,180,.78); font-size:12.5px; margin:12px 0 0; }
-      .fb-info{ padding:22px; }
-      .fb-info .grid3{ margin-bottom:14px; }
-      .fb-price{ font-weight:700; color:var(--foreground); margin-top:10px !important; }
-      .fb-note{ color:var(--muted-foreground); margin:0 0 16px; }
+    <style id="albums-style">
+      /* ---------- Album projects ---------- */
+      .album-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:18px; }
+      .album-card{ border:1px solid var(--border); background:var(--card); border-radius:16px; overflow:hidden; text-align:left; padding:0; cursor:pointer; font:inherit; color:inherit; transition:transform .25s ease, box-shadow .25s ease; }
+      .album-card:hover{ transform:translateY(-3px); box-shadow:0 14px 34px color-mix(in srgb, var(--foreground) 12%, transparent); }
+      .album-cover{ aspect-ratio:12/18; max-height:340px; width:100%; object-fit:cover; display:block; background:linear-gradient(150deg,#57101f,#380a14); }
+      .album-cover-fallback{ aspect-ratio:12/18; max-height:340px; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; color:#f3d98b; font-family:Georgia,'Times New Roman',serif; font-size:22px; background:radial-gradient(130% 120% at 50% 0%, #7c1a2c 0%, #57101f 55%, #380a14 100%); }
+      .album-meta{ padding:14px 16px 16px; }
+      .album-meta h3{ margin:0 0 4px; font-size:17px; line-height:1.3; }
+      .album-meta p{ margin:0; color:var(--muted-foreground); font-size:13.5px; line-height:1.45; }
+      .album-empty{ border:1px dashed var(--border); border-radius:16px; padding:34px 22px; text-align:center; color:var(--muted-foreground); }
+      .album-empty h3{ color:var(--foreground); margin:0 0 6px; font-family:Georgia,'Times New Roman',serif; font-weight:600; }
+      .album-empty p{ margin:0; }
+      /* Reader overlay */
+      .reader{ position:fixed; inset:0; z-index:200; display:none; flex-direction:column; background:radial-gradient(120% 140% at 50% 0%, #5a1220 0%, #380a14 52%, #1d050b 100%); color:#f7ead2; }
+      .reader.open{ display:flex; }
+      .reader-bar{ display:flex; align-items:center; gap:10px; padding:12px 16px; flex-wrap:wrap; }
+      .reader-title{ font-family:Georgia,'Times New Roman',serif; font-size:18px; margin:0; flex:1; min-width:140px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .reader-btn{ min-height:42px; padding:9px 16px; border-radius:999px; border:1px solid rgba(217,180,92,.55); background:rgba(255,250,240,.08); color:#f7ead2; font-weight:600; font-size:14px; cursor:pointer; font-family:inherit; }
+      .reader-btn:hover:not(:disabled){ background:rgba(255,250,240,.18); }
+      .reader-btn:disabled{ opacity:.38; cursor:default; }
+      .reader-stage{ flex:1; display:flex; align-items:center; justify-content:center; padding:8px 16px; min-height:0; overflow:auto; }
+      .reader-book{ position:relative; perspective:1900px; margin:auto; }
+      .reader-book.single{ width:min(92vw, calc((100dvh - 210px) * 0.666)); }
+      .reader-book.spread{ width:min(96vw, calc((100dvh - 210px) * 1.333), 1100px); }
+      .reader-pages{ position:relative; display:flex; box-shadow:0 24px 60px rgba(0,0,0,.55); border-radius:6px; }
+      .reader-book.spread .reader-pages::after{ content:""; position:absolute; left:50%; top:0; bottom:0; width:28px; transform:translateX(-50%); background:linear-gradient(90deg,transparent,rgba(0,0,0,.22),transparent); pointer-events:none; z-index:5; }
+      .reader-page{ flex:1; aspect-ratio:12/18; background:#f7ead2; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+      .reader-page img{ width:100%; height:100%; object-fit:cover; display:block; user-select:none; -webkit-user-drag:none; }
+      .reader-page.blank{ background:linear-gradient(135deg,#fffaf0,#f7ead2); }
+      .reader-turn{ position:absolute; top:0; height:100%; transform-style:preserve-3d; transition:transform .8s cubic-bezier(.25,.75,.25,1); z-index:10; pointer-events:none; }
+      .reader-turn .face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden; background:#f7ead2; }
+      .reader-turn .face img{ width:100%; height:100%; object-fit:cover; display:block; }
+      .reader-turn .back{ transform:rotateY(180deg); }
+      .reader-zoomed .reader-book{ transform:scale(1.7); }
+      .reader-foot{ display:flex; align-items:center; justify-content:center; gap:12px; padding:10px 16px 18px; flex-wrap:wrap; }
+      .reader-count{ font-size:13px; letter-spacing:.12em; color:#ecd9b4; min-width:110px; text-align:center; }
+      .reader-status{ text-align:center; color:#ecd9b4; padding:40px 20px; font-size:15px; }
+      .reader input[type="range"]{ accent-color:#d9b45c; width:min(320px,60vw); }
       @media (max-width:700px){
-        .fb-stage{ padding:24px 12px 20px; }
-        .fb-book{ aspect-ratio:1.95/1; }
-        .fb-info{ padding:18px; }
+        .album-grid{ grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+        .reader-book.single{ width:min(94vw, calc((100dvh - 230px) * 0.666)); }
       }
       @media (prefers-reduced-motion: reduce){
-        .fb-leaf,.fb-book{ transition:none; }
+        .reader-turn,.album-card{ transition:none; }
       }
     </style>
   </head>
@@ -934,7 +924,7 @@
       <div class="topbar-in">
         <div class="brand"><span class="avatar" aria-hidden="true">SP</span><span class="full">Somendra Paul</span><span style="color:var(--muted-foreground);font-weight:400">Studio</span></div>
         <nav class="nav" aria-label="Portfolio sections">
-          <a href="#work">Work</a><a href="#flipbooks">Flipbooks</a><a href="#services">Services</a><a href="#about">About</a><a href="#contact">Contact</a>
+          <a href="#work">Work</a><a href="#albums">Albums</a><a href="#services">Services</a><a href="#about">About</a><a href="#contact">Contact</a>
         </nav>
         <div class="top-actions">
           <div class="theme-switch" role="group" aria-label="Day and night mode">
@@ -1545,136 +1535,42 @@
           <p class="text-footnote" style="color:var(--muted-foreground);margin-top:10px">Folder counts from my organised Canva library (27 Dec 2026). Every sample above is a real design from that library, exported from Canva — tap one to view it full-size.</p>
         </section>
 
-        <!-- DIGITAL FLIPBOOKS -->
-        <section id="flipbooks">
+        <!-- ALBUM PROJECTS -->
+        <section id="albums">
           <div class="sec-head">
-            <h2 class="text-title-1">Digital flipbooks</h2>
-            <p>Wedding albums, catalogues and portfolios presented as realistic books you can turn page by page — right here, on phone or desktop. Try the sample album below.</p>
+            <h2 class="text-title-1">Album projects</h2>
+            <p>My wedding album projects, presented as flipbooks. Tap an album and turn its pages — cover and inside spreads, just like the printed book.</p>
           </div>
-          <div class="fb-shell">
-            <div class="fb-stage">
-              <div class="fb-book" id="fbBook" data-pos="start" tabindex="0" role="group" aria-label="Sample wedding album flipbook. Use the previous and next buttons, arrow keys, or swipe to turn pages.">
-                <div class="fb-leaf">
-                  <div class="fb-page front cover">
-                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="26" cy="38" r="15" stroke="currentColor" stroke-width="2.4"/><circle cx="40" cy="38" r="15" stroke="currentColor" stroke-width="2.4"/><path d="M33 8l5 8-5 6-5-6z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
-                    <p class="fb-kicker">Somendra Paul Studio</p>
-                    <h3 class="fb-title">The Wedding Album</h3>
-                    <div class="fb-rule"></div>
-                    <p class="fb-sub">A sample digital flipbook</p>
-                  </div>
-                  <div class="fb-page back">
-                    <p class="fb-kicker">Inside the album</p>
-                    <ul class="fb-contents">
-                      <li>Gaye Holud</li>
-                      <li>Mehndi</li>
-                      <li>The Wedding</li>
-                      <li>Bou Bhaat</li>
-                      <li>Reception</li>
-                    </ul>
-                    <span class="fb-pageno">2</span>
-                  </div>
-                </div>
-                <div class="fb-leaf">
-                  <div class="fb-page front haldi">
-                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="11" stroke="currentColor" stroke-width="2.4"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M14 14l6 6M44 44l6 6M50 14l-6 6M20 44l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-                    <p class="fb-kicker">Chapter one</p>
-                    <h3 class="fb-title">Gaye Holud</h3>
-                    <div class="fb-rule"></div>
-                    <p class="fb-sub">Turmeric, marigolds and morning light.</p>
-                    <span class="fb-pageno">3</span>
-                  </div>
-                  <div class="fb-page back mehndi">
-                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 6c10 12 16 20 16 29a16 16 0 1 1-32 0c0-9 6-17 16-29z" stroke="currentColor" stroke-width="2.4"/><circle cx="32" cy="38" r="6" stroke="currentColor" stroke-width="2.2"/></svg>
-                    <p class="fb-kicker">Chapter two</p>
-                    <h3 class="fb-title">Mehndi</h3>
-                    <div class="fb-rule"></div>
-                    <p class="fb-sub">Henna patterns, music and colour.</p>
-                    <span class="fb-pageno">4</span>
-                  </div>
-                </div>
-                <div class="fb-leaf">
-                  <div class="fb-page front wedding">
-                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M14 56V30a18 18 0 0 1 36 0v26" stroke="currentColor" stroke-width="2.4"/><path d="M22 56V32a10 10 0 0 1 20 0v24" stroke="currentColor" stroke-width="2"/><path d="M8 56h48" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-                    <p class="fb-kicker">Chapter three</p>
-                    <h3 class="fb-title">The Wedding</h3>
-                    <div class="fb-rule"></div>
-                    <p class="fb-sub">Vows, blessings and the first look.</p>
-                    <span class="fb-pageno">5</span>
-                  </div>
-                  <div class="fb-page back bou">
-                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M14 34h36a18 18 0 0 1-36 0z" stroke="currentColor" stroke-width="2.4"/><path d="M26 24c0-5 4-5 4-10M38 24c0-5 4-5 4-10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-                    <p class="fb-kicker">Chapter four</p>
-                    <h3 class="fb-title">Bou Bhaat</h3>
-                    <div class="fb-rule"></div>
-                    <p class="fb-sub">A new home, a shared feast.</p>
-                    <span class="fb-pageno">6</span>
-                  </div>
-                </div>
-                <div class="fb-leaf">
-                  <div class="fb-page front reception">
-                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 8l4.5 13L50 25l-13.5 4L32 42l-4.5-13L14 25l13.5-4z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="50" cy="46" r="3" fill="currentColor"/><circle cx="14" cy="46" r="3" fill="currentColor"/></svg>
-                    <p class="fb-kicker">Chapter five</p>
-                    <h3 class="fb-title">Reception</h3>
-                    <div class="fb-rule"></div>
-                    <p class="fb-sub">An evening of celebration.</p>
-                    <span class="fb-pageno">7</span>
-                  </div>
-                  <div class="fb-page back">
-                    <p class="fb-kicker">Somendra Paul Studio</p>
-                    <h3 class="fb-title">Thank you</h3>
-                    <div class="fb-rule"></div>
-                    <p class="fb-sub">Your album, designed and presented page by page.</p>
-                    <span class="fb-pageno">8</span>
-                  </div>
-                </div>
-                <div class="fb-leaf">
-                  <div class="fb-page front">
-                    <p class="fb-kicker">Album format</p>
-                    <h3 class="fb-title">12&times;18 cover<br />12&times;36 spreads</h3>
-                    <div class="fb-rule"></div>
-                    <p class="fb-sub">Designed as a printed album, presented as a flipbook.</p>
-                    <span class="fb-pageno">9</span>
-                  </div>
-                  <div class="fb-page back cover">
-                    <p class="fb-kicker">Somendra Paul Studio</p>
-                    <h3 class="fb-title">Digital<br />Flipbooks</h3>
-                    <div class="fb-rule"></div>
-                    <p class="fb-sub">Wedding albums &amp; design portfolios</p>
-                  </div>
-                </div>
-              </div>
-              <div class="fb-controls">
-                <button class="fb-btn" id="fbPrev" type="button" disabled>&larr; Previous</button>
-                <span class="fb-count" id="fbCount" aria-live="polite">Cover</span>
-                <button class="fb-btn" id="fbNext" type="button">Next &rarr;</button>
-              </div>
-              <p class="fb-hint">Tap the page, swipe, or use the arrow keys to turn pages.</p>
-            </div>
-            <div class="fb-info">
-              <div class="grid3">
-                <article class="card">
-                  <h3 class="text-title-3">Album Flipbook</h3>
-                  <p>One wedding album presented as a page-turning flipbook — 12&times;18 cover, 12&times;36 inside spreads.</p>
-                  <p class="fb-price">Quoted on enquiry</p>
-                </article>
-                <article class="card">
-                  <h3 class="text-title-3">Design Portfolio Flipbook</h3>
-                  <p>A catalogue, brochure or design portfolio presented as a flipbook to browse instead of a flat PDF.</p>
-                  <p class="fb-price">Quoted on enquiry</p>
-                </article>
-                <article class="card">
-                  <h3 class="text-title-3">Studio Showcase</h3>
-                  <p>A showcase shelf of albums and publications, with enquiry buttons throughout.</p>
-                  <p class="fb-price">Quoted on enquiry</p>
-                </article>
-              </div>
-              <p class="fb-note">Silent page turns, made for phone and desktop. Tell me about your album or catalogue and I&rsquo;ll confirm the design, size and price before starting.</p>
-              <a class="btn wa" href="https://wa.me/917209733998?text=Hello%20Somendra%2C%20I%20saw%20the%20Digital%20Flipbooks%20section%20on%20your%20portfolio%20and%20I%27d%20like%20to%20enquire%20about%20a%20flipbook." target="_blank" rel="noopener">WhatsApp enquiry</a>
-            </div>
+          <div id="albumShelf" aria-live="polite">
+            <div class="album-empty"><h3>Loading albums…</h3></div>
           </div>
         </section>
 
-        <!-- ABOUT -->
+        <!-- ALBUM READER -->
+        <div class="reader" id="albumReader" role="dialog" aria-modal="true" aria-label="Album reader">
+          <div class="reader-bar">
+            <h3 class="reader-title" id="readerTitle">Album</h3>
+            <button class="reader-btn" type="button" id="readerZoom">Zoom</button>
+            <button class="reader-btn" type="button" id="readerFull">Fullscreen</button>
+            <button class="reader-btn" type="button" id="readerClose">Close ✕</button>
+          </div>
+          <div class="reader-stage" id="readerStage">
+            <div class="reader-status" id="readerStatus">Opening album…</div>
+            <div class="reader-book spread" id="readerBook" hidden>
+              <div class="reader-pages" id="readerPages">
+                <div class="reader-page" id="readerLeft"></div>
+                <div class="reader-page" id="readerRight"></div>
+              </div>
+            </div>
+          </div>
+          <div class="reader-foot">
+            <button class="reader-btn" type="button" id="readerPrev">← Previous</button>
+            <span class="reader-count" id="readerCount"></span>
+            <button class="reader-btn" type="button" id="readerNext">Next →</button>
+            <input type="range" id="readerSlider" min="0" max="0" value="0" aria-label="Go to page" />
+          </div>
+        </div>
+
         <section id="about">
           <div class="sec-head">
             <h2 class="text-title-1">About</h2>
@@ -2147,55 +2043,293 @@
         });
       })();
     </script>
-    <script id="flipbook-script">
+    <script id="albums-script">
       (function(){
-        var book = document.getElementById('fbBook');
-        if (!book) return;
-        var leaves = Array.prototype.slice.call(book.querySelectorAll('.fb-leaf'));
-        var prev = document.getElementById('fbPrev');
-        var next = document.getElementById('fbNext');
-        var count = document.getElementById('fbCount');
-        var labels = ['Cover','Pages 2–3','Pages 4–5','Pages 6–7','Pages 8–9','Back cover'];
-        var pos = 0, busy = false;
-        function render(){
-          leaves.forEach(function(leaf, i){
-            leaf.classList.toggle('flipped', i < pos);
-            leaf.style.zIndex = i < pos ? i + 1 : leaves.length - i;
+        var shelf = document.getElementById('albumShelf');
+        if (!shelf) return;
+        var albums = [];
+
+        function emptyState(title, text){
+          shelf.textContent = '';
+          var box = document.createElement('div'); box.className = 'album-empty';
+          var h = document.createElement('h3'); h.textContent = title;
+          var p = document.createElement('p'); p.textContent = text;
+          box.appendChild(h); box.appendChild(p); shelf.appendChild(box);
+        }
+        function renderShelf(){
+          if (!albums.length){ emptyState('Album projects coming soon', 'New albums will appear here.'); return; }
+          shelf.textContent = '';
+          var grid = document.createElement('div'); grid.className = 'album-grid';
+          albums.forEach(function(album){
+            var card = document.createElement('button');
+            card.type = 'button'; card.className = 'album-card';
+            card.setAttribute('aria-label', 'Open album: ' + album.title);
+            if (album.coverUrl){
+              var img = document.createElement('img');
+              img.className = 'album-cover'; img.src = album.coverUrl; img.alt = album.title + ' cover';
+              img.loading = 'lazy';
+              card.appendChild(img);
+            } else {
+              var fb = document.createElement('div'); fb.className = 'album-cover-fallback';
+              fb.textContent = album.title; card.appendChild(fb);
+            }
+            var meta = document.createElement('div'); meta.className = 'album-meta';
+            var h = document.createElement('h3'); h.textContent = album.title; meta.appendChild(h);
+            var bits = [album.category, album.year].filter(Boolean).join(' · ');
+            if (bits){ var p = document.createElement('p'); p.textContent = bits; meta.appendChild(p); }
+            if (album.description){ var d = document.createElement('p'); d.textContent = album.description; meta.appendChild(d); }
+            card.appendChild(meta);
+            card.addEventListener('click', function(){ openAlbum(album); });
+            grid.appendChild(card);
           });
-          book.setAttribute('data-pos', pos === 0 ? 'start' : (pos === leaves.length ? 'end' : 'open'));
-          prev.disabled = pos === 0;
-          next.disabled = pos === leaves.length;
-          count.textContent = labels[pos];
+          shelf.appendChild(grid);
+        }
+        fetch('/api/albums').then(function(r){ return r.json(); }).then(function(data){
+          albums = (data && data.albums) || [];
+          renderShelf();
+        }).catch(function(){ emptyState('Album projects coming soon', 'New albums will appear here.'); });
+
+        /* ---------- Reader ---------- */
+        var reader = document.getElementById('albumReader');
+        var bookEl = document.getElementById('readerBook');
+        var pagesEl = document.getElementById('readerPages');
+        var leftEl = document.getElementById('readerLeft');
+        var rightEl = document.getElementById('readerRight');
+        var statusEl = document.getElementById('readerStatus');
+        var titleEl = document.getElementById('readerTitle');
+        var countEl = document.getElementById('readerCount');
+        var prevBtn = document.getElementById('readerPrev');
+        var nextBtn = document.getElementById('readerNext');
+        var slider = document.getElementById('readerSlider');
+        var pdfDoc = null, leaves = [], views = [], pos = 0, busy = false, singleMode = false;
+        var cache = new Map();
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function loadPdfJs(){
+          if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+          return new Promise(function(resolve, reject){
+            var s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+            s.onload = function(){
+              window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+              resolve(window.pdfjsLib);
+            };
+            s.onerror = reject;
+            document.head.appendChild(s);
+          });
+        }
+        function isSingle(){ return window.innerWidth < 760; }
+        function buildViews(keepLeaf){
+          singleMode = isSingle();
+          views = [];
+          if (singleMode){
+            for (var i = 0; i < leaves.length; i++) views.push({ l: null, r: i });
+          } else {
+            views.push({ l: null, r: 0 });
+            for (var j = 1; j < leaves.length; j += 2) views.push({ l: j, r: j + 1 < leaves.length ? j + 1 : null });
+          }
+          pos = 0;
+          if (keepLeaf != null){
+            for (var k = 0; k < views.length; k++){
+              if (views[k].l === keepLeaf || views[k].r === keepLeaf){ pos = k; break; }
+              if ((views[k].r != null && views[k].r < keepLeaf)) pos = k;
+            }
+          }
+          bookEl.className = 'reader-book ' + (singleMode ? 'single' : 'spread');
+          leftEl.style.display = singleMode ? 'none' : '';
+          slider.max = String(Math.max(0, views.length - 1));
+        }
+        function leafImage(idx){
+          if (idx == null) return Promise.resolve(null);
+          if (cache.has(idx)) return Promise.resolve(cache.get(idx));
+          var leaf = leaves[idx];
+          return pdfDoc.getPage(leaf.page).then(function(page){
+            var base = page.getViewport({ scale: 1 });
+            var targetW = leaf.half ? 1700 : 950;
+            var scale = targetW / base.width;
+            var viewport = page.getViewport({ scale: scale });
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.floor(viewport.width); canvas.height = Math.floor(viewport.height);
+            return page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise.then(function(){
+              var out = canvas;
+              if (leaf.half){
+                out = document.createElement('canvas');
+                out.width = Math.floor(canvas.width / 2); out.height = canvas.height;
+                out.getContext('2d').drawImage(canvas, leaf.half === 'l' ? 0 : canvas.width / 2, 0, canvas.width / 2, canvas.height, 0, 0, out.width, out.height);
+              }
+              var url = out.toDataURL('image/jpeg', 0.85);
+              cache.set(idx, url);
+              if (cache.size > 14){
+                var first = cache.keys().next().value;
+                if (first !== idx) cache.delete(first);
+              }
+              return url;
+            });
+          });
+        }
+        function setPage(el, idx){
+          el.textContent = '';
+          el.classList.toggle('blank', idx == null);
+          if (idx == null) return Promise.resolve();
+          return leafImage(idx).then(function(url){
+            var img = document.createElement('img');
+            img.src = url; img.alt = 'Album page ' + (idx + 1);
+            el.appendChild(img);
+          });
+        }
+        function label(){
+          var v = views[pos];
+          if (!v) return '';
+          if (singleMode) return 'Page ' + (v.r + 1) + ' of ' + leaves.length;
+          if (v.l == null) return 'Cover';
+          if (v.r == null) return 'Page ' + (v.l + 1) + ' of ' + leaves.length;
+          return 'Pages ' + (v.l + 1) + '–' + (v.r + 1) + ' of ' + leaves.length;
+        }
+        function render(){
+          var v = views[pos];
+          return Promise.all([setPage(leftEl, v.l), setPage(rightEl, v.r)]).then(function(){
+            countEl.textContent = label();
+            prevBtn.disabled = pos === 0;
+            nextBtn.disabled = pos === views.length - 1;
+            slider.value = String(pos);
+            [pos - 1, pos + 1].forEach(function(p){
+              if (views[p]){ leafImage(views[p].l); leafImage(views[p].r); }
+            });
+          });
         }
         function turn(dir){
-          if (busy) return;
+          if (busy || !views.length) return;
           var target = pos + dir;
-          if (target < 0 || target > leaves.length) return;
+          if (target < 0 || target >= views.length) return;
+          var from = views[pos], to = views[target];
+          if (reduced){ pos = target; render(); return; }
           busy = true;
-          var turning = leaves[dir > 0 ? pos : pos - 1];
-          pos = target; render();
-          if (turning) turning.style.zIndex = 99;
-          window.setTimeout(function(){ busy = false; render(); }, 880);
+          var frontIdx = dir > 0 ? from.r : from.l;
+          var backIdx = dir > 0 ? to.l : to.r;
+          if (singleMode){ frontIdx = from.r; backIdx = to.r; }
+          Promise.all([leafImage(frontIdx), leafImage(backIdx),
+                       setPage(leftEl, dir > 0 ? from.l : to.l),
+                       setPage(rightEl, dir > 0 ? to.r : from.r)]).then(function(urls){
+            if (singleMode){ setPage(rightEl, to.r); }
+            var turnEl = document.createElement('div');
+            turnEl.className = 'reader-turn';
+            if (singleMode){
+              turnEl.style.left = '0'; turnEl.style.width = '100%';
+              turnEl.style.transformOrigin = dir > 0 ? 'left center' : 'right center';
+            } else if (dir > 0){
+              turnEl.style.left = '50%'; turnEl.style.width = '50%';
+              turnEl.style.transformOrigin = 'left center';
+            } else {
+              turnEl.style.left = '0'; turnEl.style.width = '50%';
+              turnEl.style.transformOrigin = 'right center';
+            }
+            [['face front', urls[0]], ['face back', urls[1]]].forEach(function(pair){
+              var face = document.createElement('div'); face.className = pair[0];
+              if (pair[1]){ var img = document.createElement('img'); img.src = pair[1]; img.alt = ''; face.appendChild(img); }
+              turnEl.appendChild(face);
+            });
+            pagesEl.appendChild(turnEl);
+            requestAnimationFrame(function(){ requestAnimationFrame(function(){
+              turnEl.style.transform = 'rotateY(' + (dir > 0 ? -180 : 180) + 'deg)';
+            }); });
+            window.setTimeout(function(){
+              turnEl.remove();
+              pos = target; busy = false; render();
+            }, 830);
+          }).catch(function(){ busy = false; pos = target; render(); });
         }
-        prev.addEventListener('click', function(){ turn(-1); });
-        next.addEventListener('click', function(){ turn(1); });
-        book.addEventListener('click', function(e){
-          var r = book.getBoundingClientRect();
-          turn(e.clientX > r.left + r.width / 2 ? 1 : -1);
+        function openAlbum(album){
+          titleEl.textContent = album.title;
+          reader.classList.add('open');
+          reader.classList.remove('reader-zoomed');
+          document.body.style.overflow = 'hidden';
+          statusEl.hidden = false; statusEl.textContent = 'Opening album…';
+          bookEl.hidden = true;
+          cache.clear(); leaves = []; views = []; pos = 0;
+          loadPdfJs().then(function(pdfjs){
+            return pdfjs.getDocument({ url: album.pdfUrl }).promise;
+          }).then(function(doc){
+            pdfDoc = doc;
+            var jobs = [];
+            for (var p = 1; p <= doc.numPages; p++){
+              jobs.push(doc.getPage(p).then(function(page){
+                var vp = page.getViewport({ scale: 1 });
+                return { page: page.pageNumber, ratio: vp.width / vp.height };
+              }));
+            }
+            return Promise.all(jobs);
+          }).then(function(pages){
+            pages.sort(function(a, b){ return a.page - b.page; });
+            pages.forEach(function(pg){
+              // 12x36 inside spreads (ratio ~3) split at the centre fold
+              // into two 12x18 leaves; the 12x18 cover stays single.
+              if (pg.ratio >= 2.2 && pg.page !== 1){
+                leaves.push({ page: pg.page, half: 'l' }, { page: pg.page, half: 'r' });
+              } else {
+                leaves.push({ page: pg.page, half: null });
+              }
+            });
+            buildViews(0);
+            statusEl.hidden = true; bookEl.hidden = false;
+            return render();
+          }).catch(function(){
+            statusEl.hidden = false;
+            statusEl.textContent = 'This album could not be opened. Please check your connection and try again.';
+          });
+        }
+        function closeAlbum(){
+          reader.classList.remove('open');
+          document.body.style.overflow = '';
+          if (document.fullscreenElement) document.exitFullscreen().catch(function(){});
+          if (pdfDoc){ try { pdfDoc.destroy(); } catch (e) {} pdfDoc = null; }
+          cache.clear();
+        }
+        prevBtn.addEventListener('click', function(){ turn(-1); });
+        nextBtn.addEventListener('click', function(){ turn(1); });
+        document.getElementById('readerClose').addEventListener('click', closeAlbum);
+        document.getElementById('readerZoom').addEventListener('click', function(){
+          reader.classList.toggle('reader-zoomed');
         });
-        book.addEventListener('keydown', function(e){
-          if (e.key === 'ArrowRight'){ e.preventDefault(); turn(1); }
-          if (e.key === 'ArrowLeft'){ e.preventDefault(); turn(-1); }
+        document.getElementById('readerFull').addEventListener('click', function(){
+          if (document.fullscreenElement) document.exitFullscreen().catch(function(){});
+          else if (reader.requestFullscreen) reader.requestFullscreen().catch(function(){});
         });
+        slider.addEventListener('input', function(){
+          if (busy) return;
+          pos = Number(slider.value); render();
+        });
+        document.addEventListener('keydown', function(e){
+          if (!reader.classList.contains('open')) return;
+          if (e.key === 'Escape') closeAlbum();
+          if (e.key === 'ArrowRight') turn(1);
+          if (e.key === 'ArrowLeft') turn(-1);
+        });
+        var stage = document.getElementById('readerStage');
         var startX = null;
-        book.addEventListener('touchstart', function(e){ startX = e.changedTouches[0].clientX; }, { passive:true });
-        book.addEventListener('touchend', function(e){
-          if (startX === null) return;
+        stage.addEventListener('touchstart', function(e){ startX = e.changedTouches[0].clientX; }, { passive: true });
+        stage.addEventListener('touchend', function(e){
+          if (startX === null || reader.classList.contains('reader-zoomed')) return;
           var dx = e.changedTouches[0].clientX - startX;
           if (Math.abs(dx) > 42) turn(dx < 0 ? 1 : -1);
           startX = null;
-        }, { passive:true });
-        render();
+        }, { passive: true });
+        pagesEl.addEventListener('click', function(e){
+          if (reader.classList.contains('reader-zoomed')) return;
+          var r = pagesEl.getBoundingClientRect();
+          turn(e.clientX > r.left + r.width / 2 ? 1 : -1);
+        });
+        var resizeTimer = null;
+        window.addEventListener('resize', function(){
+          if (!reader.classList.contains('open') || !leaves.length) return;
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function(){
+            if (isSingle() !== singleMode){
+              var keep = views[pos] ? (views[pos].l != null ? views[pos].l : views[pos].r) : 0;
+              buildViews(keep); render();
+            }
+          }, 250);
+        });
       })();
     </script>
   </body>
