@@ -1,12 +1,12 @@
-import { json, missingSetup, isAuthed, adminUsername } from '../_lib.js';
+import { sendJson, missingSetup, isAuthed, adminUsername } from '../_lib.js';
 
-export default async function handler(request) {
-  if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
+export default async function handler(req, res) {
+  if (req.method !== 'GET') return sendJson(res, { error: 'Method not allowed.' }, 405);
   const missing = missingSetup();
-  return json({
+  return sendJson(res, {
     configured: missing.length === 0,
     missing,
-    authenticated: missing.length === 0 && isAuthed(request),
+    authenticated: missing.length === 0 && isAuthed(req),
     username: adminUsername(),
   });
 }

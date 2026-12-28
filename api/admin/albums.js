@@ -1,5 +1,5 @@
 import {
-  json, guardAdmin, guardMutation, readJson, listAlbums, saveAlbum, deleteBlobs,
+  sendJson, guardAdmin, requestUrl, guardMutation, readJson, listAlbums, saveAlbum, deleteBlobs,
   sanitizeAlbum, validBlobUrl, validPathname, adminAlbum, PDF_PREFIX, COVER_PREFIX,
 } from '../_lib.js';
 
@@ -30,62 +30,60 @@ function fileFields(input, existing = {}) {
   return { fields: out };
 }
 
-export default async function handler(request) {
-  const denied = guardAdmin(request);
-  if (denied) return denied;
+export default async function handler(req, res) {
+  if (guardAdmin(req, res)) return;
 
   try {
-    if (request.method === 'GET') {
+    if (req.method === 'GET') {
       const albums = await listAlbums();
-      return json({ albums: albums.map(adminAlbum) });
+      return sendJson(res, { albums: albums.map(adminAlbum) });
     }
 
-    const bad = guardMutation(request);
-    if (bad) return bad;
+    if (guardMutation(req, res)) return;
 
-    if (request.method === 'POST') {
-      const input = await readJson(request);
-      if (!input || !ID_RE.test(input.id || '')) return json({ error: 'Invalid album id.' }, 400);
+    if (req.method === 'POST') {
+      const input = await readJson(req);
+      if (!input || !ID_RE.test(input.id || '')) return sendJson(res, { error: 'Invalid album id.' }, 400);
       const existing = await listAlbums();
-      if (existing.some(a => a.id === input.id)) return json({ error: 'This album already exists.' }, 409);
+      if (existing.some(a => a.id === input.id)) return sendJson(res, { error: 'This album already exists.' }, 409);
       const { album, error } = sanitizeAlbum(input);
-      if (error) return json({ error }, 400);
+      if (error) return sendJson(res, { error }, 400);
       const files = fileFields(input);
-      if (files.error) return json({ error: files.error }, 400);
+      if (files.error) return sendJson(res, { error: files.error }, 400);
       const now = new Date().toISOString();
       const saved = await saveAlbum({ id: input.id, ...album, ...files.fields, createdAt: now, updatedAt: now });
-      return json({ album: adminAlbum(saved) }, 201);
+      return sendJson(res, { album: adminAlbum(saved) }, 201);
     }
 
-    if (request.method === 'PUT') {
-      const input = await readJson(request);
-      if (!input || !ID_RE.test(input.id || '')) return json({ error: 'Invalid album id.' }, 400);
+    if (req.method === 'PUT') {
+      const input = await readJson(req);
+      if (!input || !ID_RE.test(input.id || '')) return sendJson(res, { error: 'Invalid album id.' }, 400);
       const existing = (await listAlbums()).find(a => a.id === input.id);
-      if (!existing) return json({ error: 'Album not found.' }, 404);
+      if (!existing) return sendJson(res, { error: 'Album not found.' }, 404);
       const { album, error } = sanitizeAlbum(input, existing);
-      if (error) return json({ error }, 400);
+      if (error) return sendJson(res, { error }, 400);
       const files = fileFields(input, existing);
-      if (files.error) return json({ error: files.error }, 400);
+      if (files.error) return sendJson(res, { error: files.error }, 400);
       const oldUrls = [];
       if (files.fields.pdfUrl && files.fields.pdfUrl !== existing.pdfUrl) oldUrls.push(existing.pdfUrl);
       if (files.fields.coverUrl !== undefined && files.fields.coverUrl !== existing.coverUrl) oldUrls.push(existing.coverUrl);
       const saved = await saveAlbum({ ...album, ...files.fields, updatedAt: new Date().toISOString() });
       if (oldUrls.length) { try { await deleteBlobs(oldUrls); } catch { /* best effort */ } }
-      return json({ album: adminAlbum(saved) });
+      return sendJson(res, { album: adminAlbum(saved) });
     }
 
-    if (request.method === 'DELETE') {
-      const id = new URL(request.url).searchParams.get('id') || '';
-      if (!ID_RE.test(id)) return json({ error: 'Invalid album id.' }, 400);
+    if (req.method === 'DELETE') {
+      const id = requestUrl(req).searchParams.get('id') || '';
+      if (!ID_RE.test(id)) return sendJson(res, { error: 'Invalid album id.' }, 400);
       const existing = (await listAlbums()).find(a => a.id === id);
-      if (!existing) return json({ error: 'Album not found.' }, 404);
+      if (!existing) return sendJson(res, { error: 'Album not found.' }, 404);
       await deleteBlobs([existing.pdfUrl, existing.coverUrl, existing._metaUrl]);
-      return json({ ok: true });
+      return sendJson(res, { ok: true });
     }
 
-    return json({ error: 'Method not allowed.' }, 405);
+    return sendJson(res, { error: 'Method not allowed.' }, 405);
   } catch (err) {
     console.error('admin albums failed', err && err.message);
-    return json({ error: 'Something went wrong on the server. Please try again.' }, 500);
+    return sendJson(res, { error: 'Something went wrong on the server. Please try again.' }, 500);
   }
 }

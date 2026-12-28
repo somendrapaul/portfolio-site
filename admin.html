@@ -420,7 +420,10 @@ $('albumForm').addEventListener('submit', async e => {
   }
 });
 
-refreshSession().catch(err => setMsg($('loginMsg'), err.message, false));
+refreshSession().catch(err => {
+  $('loginCard').classList.remove('hidden');
+  setMsg($('loginMsg'), 'Could not reach the admin service: ' + err.message + ' Please refresh in a minute.', false);
+});
 </script>
 </body>
 </html>

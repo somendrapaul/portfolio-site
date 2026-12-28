@@ -9,11 +9,24 @@ export const MAX_COVER_BYTES = 10 * 1024 * 1024;
 const COOKIE = 'sp_admin';
 const SESSION_DAYS = 7;
 
-export function json(data, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extraHeaders },
-  });
+// Vercel Node functions are invoked as (req, res) with plain-object headers,
+// not Web Fetch Request/Response. All handlers use these helpers.
+export function sendJson(res, data, status = 200, extraHeaders = {}) {
+  const body = JSON.stringify(data);
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  for (const [key, value] of Object.entries(extraHeaders)) res.setHeader(key, value);
+  res.end(body);
+}
+
+export function header(req, name) {
+  const value = req && req.headers ? req.headers[name.toLowerCase()] : undefined;
+  return Array.isArray(value) ? value.join(', ') : (value || '');
+}
+
+export function requestUrl(req) {
+  return new URL((req && req.url) || '/', `https://${header(req, 'host') || 'localhost'}`);
 }
 
 export function missingSetup() {
@@ -37,9 +50,9 @@ export function makeSessionCookie() {
 export function clearSessionCookie() {
   return `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
-export function isAuthed(request) {
+export function isAuthed(req) {
   if (!process.env.SESSION_SECRET) return false;
-  const cookie = request.headers.get('cookie') || '';
+  const cookie = header(req, 'cookie');
   const match = cookie.split(';').map(s => s.trim()).find(s => s.startsWith(COOKIE + '='));
   if (!match) return false;
   const value = match.slice(COOKIE.length + 1);
@@ -73,25 +86,40 @@ export function checkPassword(password) {
 }
 export function adminUsername() { return process.env.ADMIN_USERNAME || 'admin'; }
 
-export function guardAdmin(request) {
-  if (!isConfigured()) return json({ error: 'Admin setup is not complete yet.', missing: missingSetup() }, 503);
-  if (!isAuthed(request)) return json({ error: 'Please log in again.' }, 401);
-  return null;
+// Returns true when the request was denied (response already sent).
+export function guardAdmin(req, res) {
+  if (!isConfigured()) { sendJson(res, { error: 'Admin setup is not complete yet.', missing: missingSetup() }, 503); return true; }
+  if (!isAuthed(req)) { sendJson(res, { error: 'Please log in again.' }, 401); return true; }
+  return false;
 }
 // CSRF guard for mutating admin calls: custom header + same-origin check.
-export function guardMutation(request) {
-  if (request.headers.get('x-admin-request') !== '1') return json({ error: 'Bad request.' }, 400);
-  const origin = request.headers.get('origin');
+export function guardMutation(req, res) {
+  if (header(req, 'x-admin-request') !== '1') { sendJson(res, { error: 'Bad request.' }, 400); return true; }
+  const origin = header(req, 'origin');
   if (origin) {
     try {
-      if (new URL(origin).host !== new URL(request.url).host) return json({ error: 'Bad origin.' }, 403);
-    } catch { return json({ error: 'Bad origin.' }, 403); }
+      if (new URL(origin).host !== requestUrl(req).host) { sendJson(res, { error: 'Bad origin.' }, 403); return true; }
+    } catch { sendJson(res, { error: 'Bad origin.' }, 403); return true; }
   }
-  return null;
+  return false;
 }
 
-export async function readJson(request) {
-  try { return await request.json(); } catch { return null; }
+export async function readJson(req) {
+  try {
+    // Vercel's Node runtime pre-parses JSON bodies into req.body.
+    if (req.body !== undefined && req.body !== null) {
+      if (typeof req.body === 'object') return req.body;
+      if (typeof req.body === 'string') return req.body ? JSON.parse(req.body) : null;
+      if (Buffer.isBuffer(req.body)) return req.body.length ? JSON.parse(req.body.toString('utf8')) : null;
+    }
+    // Fallback: read the raw stream (capped; admin payloads are small).
+    let raw = '';
+    for await (const chunk of req) {
+      raw += chunk;
+      if (raw.length > 256 * 1024) return null;
+    }
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
 }
 
 function cleanStr(v, max) { return typeof v === 'string' ? v.trim().slice(0, max) : ''; }
