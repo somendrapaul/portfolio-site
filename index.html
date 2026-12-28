@@ -844,10 +844,20 @@
     </style>
     <style id="albums-style">
       /* ---------- Album projects ---------- */
-      .album-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:18px; }
-      .album-card{ border:1px solid var(--border); background:var(--card); border-radius:16px; overflow:hidden; text-align:left; padding:0; cursor:pointer; font:inherit; color:inherit; transition:transform .25s ease, box-shadow .25s ease; }
-      .album-card:hover{ transform:translateY(-3px); box-shadow:0 14px 34px color-mix(in srgb, var(--foreground) 12%, transparent); }
-      .album-cover{ aspect-ratio:3/2; max-height:300px; width:100%; object-fit:cover; display:block; background:linear-gradient(150deg,#57101f,#380a14); }
+      #albums{ scroll-margin-top:110px; }
+      .album-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:20px; }
+      .album-grid.few{ grid-template-columns:repeat(auto-fit,minmax(min(540px,100%),1fr)); max-width:780px; }
+      .album-card{ position:relative; border:1px solid var(--border); background:var(--card); border-radius:18px; overflow:hidden; text-align:left; padding:0; cursor:pointer; font:inherit; color:inherit; transition:transform .25s ease, box-shadow .25s ease; box-shadow:0 10px 28px color-mix(in srgb, var(--foreground) 8%, transparent); }
+      .album-card:hover,.album-card:focus-visible{ transform:translateY(-4px); box-shadow:0 22px 48px color-mix(in srgb, var(--foreground) 16%, transparent); }
+      .album-cover-wrap{ position:relative; overflow:hidden; }
+      .album-cover-wrap::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:14px; z-index:2; background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 55%,transparent); pointer-events:none; }
+      .album-cover-wrap::after{ content:""; position:absolute; right:0; top:0; bottom:0; width:7px; z-index:2; background:repeating-linear-gradient(90deg,rgba(255,250,240,.85) 0 1px,rgba(120,90,40,.35) 1px 2px); pointer-events:none; }
+      .album-cover{ aspect-ratio:3/2; width:100%; object-fit:cover; display:block; background:linear-gradient(150deg,#57101f,#380a14); transition:transform .45s ease; }
+      .album-card:hover .album-cover{ transform:scale(1.035); }
+      .album-badge{ position:absolute; left:22px; top:14px; z-index:3; padding:6px 11px; border-radius:999px; background:rgba(29,5,11,.72); color:#f3d98b; font-size:12px; font-weight:700; letter-spacing:.04em; backdrop-filter:blur(6px); }
+      .album-open{ position:absolute; right:16px; bottom:14px; z-index:3; padding:8px 14px; border-radius:999px; background:rgba(247,234,210,.94); color:#57101f; font-size:13px; font-weight:700; opacity:0; transform:translateY(6px); transition:opacity .2s ease,transform .2s ease; }
+      .album-card:hover .album-open,.album-card:focus-visible .album-open{ opacity:1; transform:none; }
+      @media (hover:none){ .album-open{ opacity:1; transform:none; } }
       .album-cover-fallback{ aspect-ratio:3/2; max-height:300px; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; color:#f3d98b; font-family:Georgia,'Times New Roman',serif; font-size:22px; background:radial-gradient(130% 120% at 50% 0%, #7c1a2c 0%, #57101f 55%, #380a14 100%); }
       .album-meta{ padding:14px 16px 16px; }
       .album-meta h3{ margin:0 0 4px; font-size:17px; line-height:1.3; }
@@ -856,27 +866,46 @@
       .album-empty h3{ color:var(--foreground); margin:0 0 6px; font-family:Georgia,'Times New Roman',serif; font-weight:600; }
       .album-empty p{ margin:0; }
       /* Reader overlay — StPageFlip canvas engine (same as Digital Flipbook Platform) */
-      .reader{ position:fixed; inset:0; z-index:200; display:none; flex-direction:column; background:radial-gradient(120% 140% at 50% 0%, #5a1220 0%, #380a14 52%, #1d050b 100%); color:#f7ead2; }
+      .reader{ position:fixed; inset:0; z-index:9999; display:none; flex-direction:column; background:radial-gradient(120% 140% at 50% 0%, #5a1220 0%, #380a14 52%, #1d050b 100%); color:#f7ead2; }
       .reader.open{ display:flex; }
-      body.reader-open .lightbox, body.reader-open .wa-float, body.reader-open .chat, body.reader-open .chat-fab{ display:none !important; }
+      body.reader-open{ overflow:hidden; }
+      body.reader-open .topbar, body.reader-open .lightbox, body.reader-open .wa-float,
+      body.reader-open .chat-launcher, body.reader-open .chat-panel, body.reader-open .to-top,
+      body.reader-open .cookie-consent{ display:none !important; visibility:hidden !important; pointer-events:none !important; }
+      .reader-bar,.reader-foot,.reader-hint,.reader-side{ transition:opacity .35s ease; }
+      .reader.controls-hidden .reader-bar,.reader.controls-hidden .reader-foot,
+      .reader.controls-hidden .reader-hint,.reader.controls-hidden .reader-side{ opacity:0; pointer-events:none; }
+      .reader.controls-hidden{ cursor:none; }
       .reader-bar{ display:flex; align-items:center; gap:10px; padding:12px 16px; flex-wrap:wrap; }
       .reader-title{ font-family:Georgia,'Times New Roman',serif; font-size:18px; margin:0; flex:1; min-width:140px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .reader-btn{ min-height:42px; padding:9px 16px; border-radius:999px; border:1px solid rgba(217,180,92,.55); background:rgba(255,250,240,.08); color:#f7ead2; font-weight:600; font-size:14px; cursor:pointer; font-family:inherit; }
       .reader-btn:hover:not(:disabled){ background:rgba(255,250,240,.18); }
       .reader-btn:disabled{ opacity:.38; cursor:default; }
-      .reader-stage{ flex:1; min-height:0; overflow:auto; padding:10px; -webkit-overflow-scrolling:touch; }
-      .reader-book{ position:relative; margin:0 auto; flex:none; background:#fff; border-radius:3px; box-shadow:0 30px 80px rgba(0,0,0,.62), 0 4px 18px rgba(0,0,0,.45); }
+      .reader-stage-wrap{ position:relative; flex:1; min-height:0; display:flex; }
+      .reader-stage{ flex:1; min-height:0; overflow:hidden; padding:10px; display:flex; align-items:center; justify-content:center; touch-action:none; scrollbar-width:none; }
+      .reader-stage::-webkit-scrollbar{ display:none; }
+      .reader-book{ position:relative; margin:0 auto; flex:none; background:transparent; border-radius:3px; will-change:transform; }
       .reader-book .stf__parent{ margin:0 auto; }
-      .reader-book canvas{ display:block; }
+      .reader-book canvas{ display:block; filter:drop-shadow(0 26px 44px rgba(0,0,0,.55)); }
+      .reader.zoomed .reader-book canvas{ pointer-events:none; }
+      .reader-side{ position:absolute; top:50%; transform:translateY(-50%); z-index:20; width:52px; height:52px; border-radius:50%; border:1px solid rgba(217,180,92,.55); background:rgba(29,5,11,.55); color:#f7ead2; font-size:30px; line-height:1; cursor:pointer; backdrop-filter:blur(6px); }
+      .reader-side:hover:not(:disabled){ background:rgba(87,16,31,.85); }
+      .reader-side:disabled{ opacity:.25; cursor:default; }
+      .reader-side.prev{ left:14px; } .reader-side.next{ right:14px; }
+      .reader-loadbar{ height:3px; margin:0 16px; border-radius:99px; background:rgba(247,234,210,.14); overflow:hidden; opacity:0; transition:opacity .3s ease; }
+      .reader-loadbar.on{ opacity:1; }
+      .reader-loadbar i{ display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#a98c52,#f3d98b,#a98c52); background-size:200% 100%; animation:reader-shimmer 1.4s linear infinite; transition:width .4s ease; }
+      @keyframes reader-shimmer{ from{ background-position:200% 0; } to{ background-position:-200% 0; } }
+      .reader-status .shimmer{ width:min(420px,80vw); height:12px; margin:18px auto 0; border-radius:99px; background:linear-gradient(90deg,rgba(247,234,210,.10),rgba(243,217,139,.45),rgba(247,234,210,.10)); background-size:200% 100%; animation:reader-shimmer 1.4s linear infinite; }
+      @media (max-width:700px){ .reader-side{ width:44px; height:44px; font-size:26px; } .reader-side.prev{ left:6px; } .reader-side.next{ right:6px; } }
       .reader-hint{ text-align:center; color:#cbb27f; font-size:12.5px; padding:8px 16px 0; letter-spacing:.04em; }
       .reader-foot{ display:flex; align-items:center; justify-content:center; gap:12px; padding:10px 16px 18px; flex-wrap:wrap; }
       .reader-count{ font-size:13px; letter-spacing:.12em; color:#ecd9b4; min-width:110px; text-align:center; }
-      .reader-progress{ font-size:12px; color:#cbb27f; min-width:120px; text-align:center; }
+      .reader-progress{ display:none; }
       .reader-status{ text-align:center; color:#ecd9b4; padding:40px 20px; font-size:15px; }
       .reader input[type="range"]{ accent-color:#d9b45c; width:min(320px,60vw); }
       @media (max-width:700px){
-        .album-grid{ grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
-        .reader-progress{ min-width:0; }
+        .album-grid{ grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
       }
       @media (prefers-reduced-motion: reduce){
         .album-card{ transition:none; }
@@ -1547,10 +1576,15 @@
             <button class="reader-btn" type="button" id="readerFull">Fullscreen</button>
             <button class="reader-btn" type="button" id="readerClose">Close ✕</button>
           </div>
-          <div class="reader-stage" id="readerStage">
-            <div class="reader-status" id="readerStatus">Opening album…</div>
-            <div class="reader-book" id="readerBook" hidden></div>
+          <div class="reader-stage-wrap">
+            <button class="reader-side prev" id="readerSidePrev" type="button" aria-label="Previous page">‹</button>
+            <div class="reader-stage" id="readerStage">
+              <div class="reader-status" id="readerStatus">Opening album…<div class="shimmer"></div></div>
+              <div class="reader-book" id="readerBook" hidden></div>
+            </div>
+            <button class="reader-side next" id="readerSideNext" type="button" aria-label="Next page">›</button>
           </div>
+          <div class="reader-loadbar" id="readerLoadbar" aria-hidden="true"><i></i></div>
           <div class="reader-hint">Drag a page corner, swipe, tap a side, or use ← → keys</div>
           <div class="reader-foot">
             <button class="reader-btn" type="button" id="readerPrev">← Previous</button>
@@ -2049,20 +2083,31 @@
         function renderShelf(){
           if (!albums.length){ emptyState('Album projects coming soon', 'New albums will appear here.'); return; }
           shelf.textContent = '';
-          var grid = document.createElement('div'); grid.className = 'album-grid';
+          var grid = document.createElement('div');
+          grid.className = 'album-grid' + (albums.length <= 2 ? ' few' : '');
           albums.forEach(function(album){
             var card = document.createElement('button');
             card.type = 'button'; card.className = 'album-card';
             card.setAttribute('aria-label', 'Open album: ' + album.title);
+            var wrap = document.createElement('div'); wrap.className = 'album-cover-wrap';
             if (album.coverUrl){
               var img = document.createElement('img');
               img.className = 'album-cover'; img.src = album.coverUrl; img.alt = album.title + ' cover';
               img.loading = 'lazy';
-              card.appendChild(img);
+              wrap.appendChild(img);
             } else {
               var fb = document.createElement('div'); fb.className = 'album-cover-fallback';
-              fb.textContent = album.title; card.appendChild(fb);
+              fb.textContent = album.title; wrap.appendChild(fb);
             }
+            var badge = document.createElement('span'); badge.className = 'album-badge';
+            // Album format: single cover + 12x36 spreads -> leaves ~= 2*pdfPages-1
+            var leafCount = album.leafCount || album.pages ||
+              (album.pageCount > 1 ? album.pageCount * 2 - 1 : album.pageCount);
+            badge.textContent = leafCount ? leafCount + ' pages · Flipbook' : 'Flipbook';
+            wrap.appendChild(badge);
+            var openTag = document.createElement('span'); openTag.className = 'album-open';
+            openTag.textContent = 'Open album →'; wrap.appendChild(openTag);
+            card.appendChild(wrap);
             var meta = document.createElement('div'); meta.className = 'album-meta';
             var h = document.createElement('h3'); h.textContent = album.title; meta.appendChild(h);
             var bits = [album.category, album.year].filter(Boolean).join(' · ');
@@ -2074,20 +2119,33 @@
           });
           shelf.appendChild(grid);
         }
+        function landOnAlbums(){
+          if (location.hash !== '#albums') return;
+          var sec = document.getElementById('albums');
+          if (sec) requestAnimationFrame(function(){ sec.scrollIntoView({ block: 'start' }); });
+        }
         fetch('/api/albums').then(function(r){ return r.json(); }).then(function(data){
           albums = (data && data.albums) || [];
-          renderShelf();
-        }).catch(function(){ emptyState('Album projects coming soon', 'New albums will appear here.'); });
+          renderShelf(); landOnAlbums();
+        }).catch(function(){ emptyState('Album projects coming soon', 'New albums will appear here.'); landOnAlbums(); });
+        window.addEventListener('load', landOnAlbums);
 
         /* ---------- Reader: StPageFlip engine (same smooth flip as the
            Digital Flipbook Platform Space) + progressive pdf.js rendering ---------- */
         var reader = document.getElementById('albumReader');
+        document.body.appendChild(reader); // escape section stacking contexts
         var stage = document.getElementById('readerStage');
         var bookEl = document.getElementById('readerBook');
         var statusEl = document.getElementById('readerStatus');
         var titleEl = document.getElementById('readerTitle');
         var countEl = document.getElementById('readerCount');
         var progressEl = document.getElementById('readerProgress');
+        var loadbar = document.getElementById('readerLoadbar');
+        var loadbarFill = loadbar ? loadbar.querySelector('i') : null;
+        var sidePrev = document.getElementById('readerSidePrev');
+        var sideNext = document.getElementById('readerSideNext');
+        var zoomBtn = document.getElementById('readerZoom');
+        var fullBtn = document.getElementById('readerFull');
         var prevBtn = document.getElementById('readerPrev');
         var nextBtn = document.getElementById('readerNext');
         var slider = document.getElementById('readerSlider');
@@ -2095,7 +2153,8 @@
 
         var pdfDoc = null, leaves = [], leafUrls = [], objectUrls = [];
         var pageFlip = null, currentIndex = 0, orientation = 'landscape';
-        var renderedCount = 0, lastSyncedCount = 0, openToken = 0, zoomed = false;
+        var renderedCount = 0, lastSyncedCount = 0, openToken = 0;
+        var zoomScale = 1, panX = 0, panY = 0, controlsTimer = null;
         var leafRatio = 1.5; // leaf width/height, auto-detected per PDF (18x12 album leaf = 1.5)
         var pageCanvasCache = new Map();
         var syncTimer = null, resizeTimer = null;
@@ -2142,8 +2201,10 @@
           var g = x.createLinearGradient(0, 0, c.width, c.height);
           g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#f3e5c8');
           x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
-          x.fillStyle = '#a98c52'; x.font = '28px Georgia, serif'; x.textAlign = 'center';
-          x.fillText('Loading page…', c.width / 2, c.height / 2);
+          x.strokeStyle = 'rgba(169,140,82,.55)'; x.lineWidth = 3;
+          x.strokeRect(26, 26, c.width - 52, c.height - 52);
+          x.fillStyle = '#a98c52'; x.font = '26px Georgia, serif'; x.textAlign = 'center';
+          x.fillText('Somendra Paul Studio', c.width / 2, c.height / 2);
           placeholderUrl = c.toDataURL('image/jpeg', 0.8);
           return placeholderUrl;
         }
@@ -2230,11 +2291,11 @@
           return -1;
         }
         function updateProgress(){
-          if (!leaves.length || renderedCount >= leaves.length){
-            progressEl.textContent = '';
-          } else {
-            progressEl.textContent = 'Preparing pages ' + renderedCount + '/' + leaves.length;
-          }
+          if (!loadbar) return;
+          var done = !leaves.length || renderedCount >= leaves.length;
+          loadbar.classList.toggle('on', !done);
+          if (loadbarFill) loadbarFill.style.width =
+            (leaves.length ? Math.round(renderedCount / leaves.length * 100) : 0) + '%';
         }
         function currentUrls(){
           var ph = makePlaceholder();
@@ -2296,9 +2357,53 @@
             w = Math.min(availW, availH * 2 * leafRatio, 1500);
             h = w / (2 * leafRatio);
           }
-          if (zoomed){ w = Math.round(w * 1.55); h = Math.round(h * 1.55); }
           bookEl.style.width = Math.round(w) + 'px';
           bookEl.style.height = Math.round(h) + 'px';
+          applyBookTransform();
+        }
+        function coverShift(){
+          // showCover puts a lone cover/last leaf on one half; shift the
+          // book so that leaf sits centred instead of half-blank.
+          if (orientation === 'portrait' || !leaves.length) return 0;
+          var w = bookEl.offsetWidth || 0;
+          if (currentIndex === 0) return -w / 4;
+          if (currentIndex >= leaves.length - 1 && leaves.length % 2 === 1) return w / 4;
+          return 0;
+        }
+        function applyBookTransform(){
+          bookEl.style.transform =
+            'translate(' + (coverShift() + panX) + 'px,' + panY + 'px) scale(' + zoomScale + ')';
+          reader.classList.toggle('zoomed', zoomScale > 1.01);
+          zoomBtn.textContent = zoomScale > 1.01
+            ? 'Zoom ' + Math.round(zoomScale * 100) + '% · Reset' : 'Zoom';
+        }
+        function setZoom(scale, cx, cy){
+          scale = Math.max(1, Math.min(3, scale));
+          if (scale <= 1.01){ zoomScale = 1; panX = 0; panY = 0; }
+          else {
+            var rect = stage.getBoundingClientRect();
+            var px = (cx == null ? rect.width / 2 : cx - rect.left) - rect.width / 2;
+            var py = (cy == null ? rect.height / 2 : cy - rect.top) - rect.height / 2;
+            var k = scale / zoomScale;
+            panX = px - (px - panX) * k; panY = py - (py - panY) * k;
+            zoomScale = scale; clampPan();
+          }
+          applyBookTransform();
+        }
+        function clampPan(){
+          var maxX = Math.max(0, bookEl.offsetWidth * (zoomScale - 1) / 2 + 60);
+          var maxY = Math.max(0, bookEl.offsetHeight * (zoomScale - 1) / 2 + 60);
+          panX = Math.max(-maxX, Math.min(maxX, panX));
+          panY = Math.max(-maxY, Math.min(maxY, panY));
+        }
+        function showControls(){
+          reader.classList.remove('controls-hidden');
+          clearTimeout(controlsTimer);
+          controlsTimer = setTimeout(function(){
+            if (reader.classList.contains('open') &&
+                document.activeElement !== slider)
+              reader.classList.add('controls-hidden');
+          }, 2800);
         }
         function applyDpr(){
           // StPageFlip sizes its canvas in CSS pixels; scale the backing
@@ -2337,6 +2442,9 @@
           nextBtn.disabled = idx >= leaves.length - 1 ||
             (orientation !== 'portrait' && idx + 2 >= leaves.length && idx !== 0);
           if (orientation !== 'portrait' && idx === 0) nextBtn.disabled = leaves.length < 2;
+          sidePrev.disabled = prevBtn.disabled;
+          sideNext.disabled = nextBtn.disabled;
+          applyBookTransform();
         }
         function initFlip(PageFlip){
           bookEl.textContent = '';
@@ -2365,7 +2473,8 @@
           });
           pageFlip.on('flip', function(e){
             currentIndex = Number(e.data) || 0;
-            syncUi();
+            if (zoomScale > 1.01){ zoomScale = 1; panX = 0; panY = 0; }
+            syncUi(); showControls();
             maybeSyncImages(false);
           });
           pageFlip.on('changeOrientation', function(e){
@@ -2426,9 +2535,10 @@
           titleEl.textContent = album.title;
           reader.classList.add('open');
           document.body.classList.add('reader-open');
-          zoomed = false;
+          zoomScale = 1; panX = 0; panY = 0; showControls();
           document.body.style.overflow = 'hidden';
-          statusEl.hidden = false; statusEl.textContent = 'Opening album…';
+          statusEl.hidden = false;
+          statusEl.innerHTML = 'Opening album…<div class="shimmer"></div>';
           bookEl.hidden = true;
           progressEl.textContent = ''; countEl.textContent = '';
           leaves = []; leafUrls = []; renderedCount = 0; lastSyncedCount = 0;
@@ -2461,20 +2571,16 @@
             });
           }).then(function(PageFlip){
             if (!PageFlip || token !== openToken) return;
-            // Prepare cover + first spreads first so the book opens fast,
-            // then keep rendering the rest in the background.
-            var first = Math.min(7, leaves.length);
+            // Cover + first spread only, so the book opens instantly;
+            // nearby spreads prepare quietly in the background.
+            var first = Math.min(3, leaves.length);
             var chain = Promise.resolve();
             var done = 0;
             for (var i = 0; i < first; i++){
               (function(idx){
                 chain = chain.then(function(){
                   if (token !== openToken) return;
-                  return renderLeaf(idx).then(function(){
-                    done++;
-                    statusEl.textContent = 'Opening album… preparing pages ' +
-                      done + '/' + leaves.length;
-                  });
+                  return renderLeaf(idx).then(function(){ done++; });
                 });
               })(i);
             }
@@ -2498,6 +2604,7 @@
             bookEl.hidden = true;
             statusEl.hidden = false;
             statusEl.textContent = 'This album could not be opened. Please check your connection and tap the album again.';
+            if (loadbar) loadbar.classList.remove('on');
             progressEl.textContent = '';
           });
         }
@@ -2514,22 +2621,77 @@
           objectUrls.forEach(function(u){ try { URL.revokeObjectURL(u); } catch (e) {} });
           objectUrls = []; leafUrls = []; leaves = []; pageCanvasCache.clear();
           progressEl.textContent = '';
+          zoomScale = 1; panX = 0; panY = 0;
+          reader.classList.remove('controls-hidden');
+          clearTimeout(controlsTimer);
+          if (loadbar) loadbar.classList.remove('on');
         }
         prevBtn.addEventListener('click', function(){ if (pageFlip) pageFlip.flipPrev('bottom'); });
         nextBtn.addEventListener('click', function(){ if (pageFlip) pageFlip.flipNext('bottom'); });
         document.getElementById('readerClose').addEventListener('click', closeAlbum);
-        document.getElementById('readerZoom').addEventListener('click', function(){
-          zoomed = !zoomed;
-          this.textContent = zoomed ? 'Zoom out' : 'Zoom';
-          sizeBook();
-          if (pageFlip){ pageFlip.update(); applyDpr(); }
-          stage.scrollLeft = Math.max(0, (bookEl.offsetWidth - stage.clientWidth) / 2);
-          stage.scrollTop = 0;
+        zoomBtn.addEventListener('click', function(){
+          setZoom(zoomScale > 1.01 ? 1 : 1.8);
+          showControls();
         });
-        document.getElementById('readerFull').addEventListener('click', function(){
+        fullBtn.addEventListener('click', function(){
           if (document.fullscreenElement) document.exitFullscreen().catch(function(){});
           else if (reader.requestFullscreen) reader.requestFullscreen().catch(function(){});
+          showControls();
         });
+        document.addEventListener('fullscreenchange', function(){
+          fullBtn.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+          setTimeout(function(){ sizeBook(); if (pageFlip){ pageFlip.update(); applyDpr(); } }, 60);
+        });
+        sidePrev.addEventListener('click', function(){ if (pageFlip) pageFlip.flipPrev('bottom'); showControls(); });
+        sideNext.addEventListener('click', function(){ if (pageFlip) pageFlip.flipNext('bottom'); showControls(); });
+        ['mousemove','touchstart'].forEach(function(ev){
+          reader.addEventListener(ev, showControls, { passive: true });
+        });
+        // Zoom gestures: double-tap/click to point, pinch, drag-pan when zoomed.
+        var pointers = new Map(), pinchDist = 0, lastTap = 0, panStart = null;
+        stage.addEventListener('pointerdown', function(e){
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pointers.size === 2){
+            var pts = Array.from(pointers.values());
+            pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          } else if (zoomScale > 1.01){
+            panStart = { x: e.clientX, y: e.clientY, panX: panX, panY: panY };
+          }
+          showControls();
+        });
+        stage.addEventListener('pointermove', function(e){
+          if (!pointers.has(e.pointerId)) return;
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pointers.size === 2 && pinchDist){
+            var pts = Array.from(pointers.values());
+            var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            setZoom(zoomScale * d / pinchDist,
+              (pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
+            pinchDist = d;
+          } else if (panStart && zoomScale > 1.01){
+            panX = panStart.panX + e.clientX - panStart.x;
+            panY = panStart.panY + e.clientY - panStart.y;
+            clampPan(); applyBookTransform();
+          }
+        });
+        function endPointer(e){
+          pointers.delete(e.pointerId);
+          if (pointers.size < 2) pinchDist = 0;
+          if (!pointers.size) panStart = null;
+        }
+        stage.addEventListener('pointerup', endPointer);
+        stage.addEventListener('pointercancel', endPointer);
+        stage.addEventListener('dblclick', function(e){
+          setZoom(zoomScale > 1.01 ? 1 : 1.8, e.clientX, e.clientY);
+        });
+        stage.addEventListener('touchend', function(e){
+          var now = Date.now();
+          if (now - lastTap < 320 && e.changedTouches.length === 1){
+            var t = e.changedTouches[0];
+            setZoom(zoomScale > 1.01 ? 1 : 1.8, t.clientX, t.clientY);
+            lastTap = 0;
+          } else lastTap = now;
+        }, { passive: true });
         slider.addEventListener('input', function(){
           if (!pageFlip) return;
           var target = Number(slider.value);
@@ -2540,7 +2702,11 @@
         });
         document.addEventListener('keydown', function(e){
           if (!reader.classList.contains('open')) return;
-          if (e.key === 'Escape') closeAlbum();
+          if (e.key === 'Escape'){
+            if (document.fullscreenElement) document.exitFullscreen().catch(function(){});
+            else if (zoomScale > 1.01) setZoom(1);
+            else closeAlbum();
+          }
           else if (e.key === 'ArrowRight' && pageFlip) pageFlip.flipNext('bottom');
           else if (e.key === 'ArrowLeft' && pageFlip) pageFlip.flipPrev('bottom');
         });
