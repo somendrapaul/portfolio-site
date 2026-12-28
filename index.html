@@ -842,6 +842,63 @@
         .cookie-btn{ min-height:38px; padding:8px 14px; }
       }
     </style>
+    <style id="flipbook-style">
+      /* ---------- Digital flipbooks ---------- */
+      .fb-shell{ border:1px solid var(--border); border-radius:20px; overflow:hidden; background:color-mix(in srgb, var(--card) 76%, transparent); backdrop-filter:blur(14px) saturate(1.35); -webkit-backdrop-filter:blur(14px) saturate(1.35); box-shadow:0 10px 32px color-mix(in srgb, var(--foreground) 5%, transparent); }
+      .fb-stage{ container-type:inline-size; position:relative; padding:34px 22px 26px; background:radial-gradient(120% 140% at 50% 0%, #5a1220 0%, #380a14 52%, #22060d 100%); overflow:hidden; }
+      .fb-stage::before{ content:""; position:absolute; inset:0; background-image:radial-gradient(rgba(212,175,55,.16) 1.2px, transparent 1.8px); background-size:26px 26px; pointer-events:none; }
+      .fb-book{ position:relative; width:min(100%,840px); aspect-ratio:2.2/1; margin:0 auto; perspective:1900px; transition:transform .8s cubic-bezier(.22,.8,.24,1); outline-offset:6px; }
+      .fb-book[data-pos="start"]{ transform:translateX(-25%); }
+      .fb-book[data-pos="end"]{ transform:translateX(25%); }
+      .fb-book::after{ content:""; position:absolute; left:50%; top:1.5%; bottom:1.5%; width:26px; transform:translateX(-50%); background:linear-gradient(90deg,transparent,rgba(0,0,0,.20),transparent); z-index:60; pointer-events:none; }
+      .fb-leaf{ position:absolute; top:0; left:50%; width:50%; height:100%; transform-origin:left center; transform-style:preserve-3d; transition:transform .85s cubic-bezier(.25,.75,.25,1); will-change:transform; }
+      .fb-leaf.flipped{ transform:rotateY(-180deg); }
+      .fb-page{ position:absolute; inset:0; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6% 9%; color:#3a2415; background:linear-gradient(135deg,#fffaf0,#f7ead2); box-shadow:inset 0 0 0 1px rgba(146,104,32,.28), inset 0 0 42px rgba(146,104,32,.14); }
+      .fb-page.back{ transform:rotateY(180deg); }
+      .fb-leaf .front{ border-radius:4px 12px 12px 4px; }
+      .fb-leaf .back{ border-radius:12px 4px 4px 12px; }
+      .fb-page::before{ content:""; position:absolute; inset:4.5% 5.5%; border:1px solid rgba(176,132,42,.55); border-radius:6px; pointer-events:none; }
+      .fb-page::after{ content:""; position:absolute; inset:6.5% 7.5%; border:1px solid rgba(176,132,42,.28); border-radius:4px; pointer-events:none; }
+      .fb-kicker{ font-size:clamp(8px,1.55cqw,13px); letter-spacing:.32em; text-transform:uppercase; color:#9a6b1e; margin:0 0 2.5%; font-weight:600; }
+      .fb-title{ font-family:Georgia,'Times New Roman',serif; font-size:clamp(17px,4.4cqw,40px); line-height:1.08; margin:0; font-weight:600; color:#57101f; }
+      .fb-sub{ font-size:clamp(9px,1.85cqw,16px); line-height:1.45; color:#6d4c2a; margin:3% 0 0; max-width:34ch; }
+      .fb-rule{ width:34%; height:1px; background:linear-gradient(90deg,transparent,#b0842a,transparent); margin:4% 0 0; position:relative; }
+      .fb-rule::after{ content:""; position:absolute; left:50%; top:50%; width:7px; height:7px; transform:translate(-50%,-50%) rotate(45deg); background:#b0842a; }
+      .fb-motif{ width:clamp(34px,8cqw,72px); height:auto; margin-bottom:3.5%; color:#b0842a; }
+      .fb-pageno{ position:absolute; bottom:5%; font-size:clamp(8px,1.4cqw,12px); letter-spacing:.18em; color:#9a6b1e; }
+      .fb-page.cover{ background:radial-gradient(130% 120% at 50% 0%, #7c1a2c 0%, #57101f 55%, #380a14 100%); color:#f7ead2; }
+      .fb-page.cover .fb-title{ color:#f3d98b; }
+      .fb-page.cover .fb-sub{ color:#ecd9b4; }
+      .fb-page.cover .fb-kicker{ color:#d9b45c; }
+      .fb-page.cover::before{ border-color:rgba(217,180,92,.75); }
+      .fb-page.cover::after{ border-color:rgba(217,180,92,.38); }
+      .fb-page.haldi{ background:linear-gradient(140deg,#fff6da,#f9df9a); }
+      .fb-page.mehndi{ background:linear-gradient(140deg,#f2f7e8,#d9e8c3); }
+      .fb-page.mehndi .fb-title{ color:#33511f; }
+      .fb-page.wedding{ background:linear-gradient(140deg,#fdf0ec,#f6d3c8); }
+      .fb-page.bou{ background:linear-gradient(140deg,#fbf3e4,#efdcbc); }
+      .fb-page.reception{ background:linear-gradient(140deg,#eef0fa,#d3d9f2); }
+      .fb-page.reception .fb-title{ color:#2c3260; }
+      .fb-contents{ list-style:none; margin:4% 0 0; padding:0; font-family:Georgia,'Times New Roman',serif; font-size:clamp(11px,2.3cqw,20px); line-height:1.65; color:#57101f; }
+      .fb-controls{ position:relative; display:flex; align-items:center; justify-content:center; gap:12px; margin-top:24px; flex-wrap:wrap; }
+      .fb-btn{ min-height:44px; padding:10px 20px; border-radius:999px; border:1px solid rgba(217,180,92,.55); background:rgba(255,250,240,.08); color:#f7ead2; font-weight:600; font-size:14px; cursor:pointer; }
+      .fb-btn:hover:not(:disabled){ background:rgba(255,250,240,.18); }
+      .fb-btn:disabled{ opacity:.38; cursor:default; }
+      .fb-count{ color:#ecd9b4; font-size:13px; letter-spacing:.14em; min-width:86px; text-align:center; }
+      .fb-hint{ position:relative; text-align:center; color:rgba(236,217,180,.78); font-size:12.5px; margin:12px 0 0; }
+      .fb-info{ padding:22px; }
+      .fb-info .grid3{ margin-bottom:14px; }
+      .fb-price{ font-weight:700; color:var(--foreground); margin-top:10px !important; }
+      .fb-note{ color:var(--muted-foreground); margin:0 0 16px; }
+      @media (max-width:700px){
+        .fb-stage{ padding:24px 12px 20px; }
+        .fb-book{ aspect-ratio:1.95/1; }
+        .fb-info{ padding:18px; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .fb-leaf,.fb-book{ transition:none; }
+      }
+    </style>
   </head>
   <body>
     <!-- Google Tag Manager (noscript) -->
@@ -877,7 +934,7 @@
       <div class="topbar-in">
         <div class="brand"><span class="avatar" aria-hidden="true">SP</span><span class="full">Somendra Paul</span><span style="color:var(--muted-foreground);font-weight:400">Studio</span></div>
         <nav class="nav" aria-label="Portfolio sections">
-          <a href="#work">Work</a><a href="#services">Services</a><a href="#about">About</a><a href="#contact">Contact</a>
+          <a href="#work">Work</a><a href="#flipbooks">Flipbooks</a><a href="#services">Services</a><a href="#about">About</a><a href="#contact">Contact</a>
         </nav>
         <div class="top-actions">
           <div class="theme-switch" role="group" aria-label="Day and night mode">
@@ -1488,6 +1545,135 @@
           <p class="text-footnote" style="color:var(--muted-foreground);margin-top:10px">Folder counts from my organised Canva library (27 Dec 2026). Every sample above is a real design from that library, exported from Canva — tap one to view it full-size.</p>
         </section>
 
+        <!-- DIGITAL FLIPBOOKS -->
+        <section id="flipbooks">
+          <div class="sec-head">
+            <h2 class="text-title-1">Digital flipbooks</h2>
+            <p>Wedding albums, catalogues and portfolios presented as realistic books you can turn page by page — right here, on phone or desktop. Try the sample album below.</p>
+          </div>
+          <div class="fb-shell">
+            <div class="fb-stage">
+              <div class="fb-book" id="fbBook" data-pos="start" tabindex="0" role="group" aria-label="Sample wedding album flipbook. Use the previous and next buttons, arrow keys, or swipe to turn pages.">
+                <div class="fb-leaf">
+                  <div class="fb-page front cover">
+                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="26" cy="38" r="15" stroke="currentColor" stroke-width="2.4"/><circle cx="40" cy="38" r="15" stroke="currentColor" stroke-width="2.4"/><path d="M33 8l5 8-5 6-5-6z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+                    <p class="fb-kicker">Somendra Paul Studio</p>
+                    <h3 class="fb-title">The Wedding Album</h3>
+                    <div class="fb-rule"></div>
+                    <p class="fb-sub">A sample digital flipbook</p>
+                  </div>
+                  <div class="fb-page back">
+                    <p class="fb-kicker">Inside the album</p>
+                    <ul class="fb-contents">
+                      <li>Gaye Holud</li>
+                      <li>Mehndi</li>
+                      <li>The Wedding</li>
+                      <li>Bou Bhaat</li>
+                      <li>Reception</li>
+                    </ul>
+                    <span class="fb-pageno">2</span>
+                  </div>
+                </div>
+                <div class="fb-leaf">
+                  <div class="fb-page front haldi">
+                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="11" stroke="currentColor" stroke-width="2.4"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M14 14l6 6M44 44l6 6M50 14l-6 6M20 44l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+                    <p class="fb-kicker">Chapter one</p>
+                    <h3 class="fb-title">Gaye Holud</h3>
+                    <div class="fb-rule"></div>
+                    <p class="fb-sub">Turmeric, marigolds and morning light.</p>
+                    <span class="fb-pageno">3</span>
+                  </div>
+                  <div class="fb-page back mehndi">
+                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 6c10 12 16 20 16 29a16 16 0 1 1-32 0c0-9 6-17 16-29z" stroke="currentColor" stroke-width="2.4"/><circle cx="32" cy="38" r="6" stroke="currentColor" stroke-width="2.2"/></svg>
+                    <p class="fb-kicker">Chapter two</p>
+                    <h3 class="fb-title">Mehndi</h3>
+                    <div class="fb-rule"></div>
+                    <p class="fb-sub">Henna patterns, music and colour.</p>
+                    <span class="fb-pageno">4</span>
+                  </div>
+                </div>
+                <div class="fb-leaf">
+                  <div class="fb-page front wedding">
+                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M14 56V30a18 18 0 0 1 36 0v26" stroke="currentColor" stroke-width="2.4"/><path d="M22 56V32a10 10 0 0 1 20 0v24" stroke="currentColor" stroke-width="2"/><path d="M8 56h48" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+                    <p class="fb-kicker">Chapter three</p>
+                    <h3 class="fb-title">The Wedding</h3>
+                    <div class="fb-rule"></div>
+                    <p class="fb-sub">Vows, blessings and the first look.</p>
+                    <span class="fb-pageno">5</span>
+                  </div>
+                  <div class="fb-page back bou">
+                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M14 34h36a18 18 0 0 1-36 0z" stroke="currentColor" stroke-width="2.4"/><path d="M26 24c0-5 4-5 4-10M38 24c0-5 4-5 4-10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                    <p class="fb-kicker">Chapter four</p>
+                    <h3 class="fb-title">Bou Bhaat</h3>
+                    <div class="fb-rule"></div>
+                    <p class="fb-sub">A new home, a shared feast.</p>
+                    <span class="fb-pageno">6</span>
+                  </div>
+                </div>
+                <div class="fb-leaf">
+                  <div class="fb-page front reception">
+                    <svg class="fb-motif" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 8l4.5 13L50 25l-13.5 4L32 42l-4.5-13L14 25l13.5-4z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="50" cy="46" r="3" fill="currentColor"/><circle cx="14" cy="46" r="3" fill="currentColor"/></svg>
+                    <p class="fb-kicker">Chapter five</p>
+                    <h3 class="fb-title">Reception</h3>
+                    <div class="fb-rule"></div>
+                    <p class="fb-sub">An evening of celebration.</p>
+                    <span class="fb-pageno">7</span>
+                  </div>
+                  <div class="fb-page back">
+                    <p class="fb-kicker">Somendra Paul Studio</p>
+                    <h3 class="fb-title">Thank you</h3>
+                    <div class="fb-rule"></div>
+                    <p class="fb-sub">Your album, designed and presented page by page.</p>
+                    <span class="fb-pageno">8</span>
+                  </div>
+                </div>
+                <div class="fb-leaf">
+                  <div class="fb-page front">
+                    <p class="fb-kicker">Album format</p>
+                    <h3 class="fb-title">12&times;18 cover<br />12&times;36 spreads</h3>
+                    <div class="fb-rule"></div>
+                    <p class="fb-sub">Designed as a printed album, presented as a flipbook.</p>
+                    <span class="fb-pageno">9</span>
+                  </div>
+                  <div class="fb-page back cover">
+                    <p class="fb-kicker">Somendra Paul Studio</p>
+                    <h3 class="fb-title">Digital<br />Flipbooks</h3>
+                    <div class="fb-rule"></div>
+                    <p class="fb-sub">Wedding albums &amp; design portfolios</p>
+                  </div>
+                </div>
+              </div>
+              <div class="fb-controls">
+                <button class="fb-btn" id="fbPrev" type="button" disabled>&larr; Previous</button>
+                <span class="fb-count" id="fbCount" aria-live="polite">Cover</span>
+                <button class="fb-btn" id="fbNext" type="button">Next &rarr;</button>
+              </div>
+              <p class="fb-hint">Tap the page, swipe, or use the arrow keys to turn pages.</p>
+            </div>
+            <div class="fb-info">
+              <div class="grid3">
+                <article class="card">
+                  <h3 class="text-title-3">Album Flipbook</h3>
+                  <p>One wedding album presented as a page-turning flipbook — 12&times;18 cover, 12&times;36 inside spreads.</p>
+                  <p class="fb-price">Quoted on enquiry</p>
+                </article>
+                <article class="card">
+                  <h3 class="text-title-3">Design Portfolio Flipbook</h3>
+                  <p>A catalogue, brochure or design portfolio presented as a flipbook to browse instead of a flat PDF.</p>
+                  <p class="fb-price">Quoted on enquiry</p>
+                </article>
+                <article class="card">
+                  <h3 class="text-title-3">Studio Showcase</h3>
+                  <p>A showcase shelf of albums and publications, with enquiry buttons throughout.</p>
+                  <p class="fb-price">Quoted on enquiry</p>
+                </article>
+              </div>
+              <p class="fb-note">Silent page turns, made for phone and desktop. Tell me about your album or catalogue and I&rsquo;ll confirm the design, size and price before starting.</p>
+              <a class="btn wa" href="https://wa.me/917209733998?text=Hello%20Somendra%2C%20I%20saw%20the%20Digital%20Flipbooks%20section%20on%20your%20portfolio%20and%20I%27d%20like%20to%20enquire%20about%20a%20flipbook." target="_blank" rel="noopener">WhatsApp enquiry</a>
+            </div>
+          </div>
+        </section>
+
         <!-- ABOUT -->
         <section id="about">
           <div class="sec-head">
@@ -1959,6 +2145,57 @@
           pushConsent('denied');
           banner.hidden = true;
         });
+      })();
+    </script>
+    <script id="flipbook-script">
+      (function(){
+        var book = document.getElementById('fbBook');
+        if (!book) return;
+        var leaves = Array.prototype.slice.call(book.querySelectorAll('.fb-leaf'));
+        var prev = document.getElementById('fbPrev');
+        var next = document.getElementById('fbNext');
+        var count = document.getElementById('fbCount');
+        var labels = ['Cover','Pages 2–3','Pages 4–5','Pages 6–7','Pages 8–9','Back cover'];
+        var pos = 0, busy = false;
+        function render(){
+          leaves.forEach(function(leaf, i){
+            leaf.classList.toggle('flipped', i < pos);
+            leaf.style.zIndex = i < pos ? i + 1 : leaves.length - i;
+          });
+          book.setAttribute('data-pos', pos === 0 ? 'start' : (pos === leaves.length ? 'end' : 'open'));
+          prev.disabled = pos === 0;
+          next.disabled = pos === leaves.length;
+          count.textContent = labels[pos];
+        }
+        function turn(dir){
+          if (busy) return;
+          var target = pos + dir;
+          if (target < 0 || target > leaves.length) return;
+          busy = true;
+          var turning = leaves[dir > 0 ? pos : pos - 1];
+          pos = target; render();
+          if (turning) turning.style.zIndex = 99;
+          window.setTimeout(function(){ busy = false; render(); }, 880);
+        }
+        prev.addEventListener('click', function(){ turn(-1); });
+        next.addEventListener('click', function(){ turn(1); });
+        book.addEventListener('click', function(e){
+          var r = book.getBoundingClientRect();
+          turn(e.clientX > r.left + r.width / 2 ? 1 : -1);
+        });
+        book.addEventListener('keydown', function(e){
+          if (e.key === 'ArrowRight'){ e.preventDefault(); turn(1); }
+          if (e.key === 'ArrowLeft'){ e.preventDefault(); turn(-1); }
+        });
+        var startX = null;
+        book.addEventListener('touchstart', function(e){ startX = e.changedTouches[0].clientX; }, { passive:true });
+        book.addEventListener('touchend', function(e){
+          if (startX === null) return;
+          var dx = e.changedTouches[0].clientX - startX;
+          if (Math.abs(dx) > 42) turn(dx < 0 ? 1 : -1);
+          startX = null;
+        }, { passive:true });
+        render();
       })();
     </script>
   </body>
