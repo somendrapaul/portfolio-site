@@ -847,8 +847,8 @@
       .album-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:18px; }
       .album-card{ border:1px solid var(--border); background:var(--card); border-radius:16px; overflow:hidden; text-align:left; padding:0; cursor:pointer; font:inherit; color:inherit; transition:transform .25s ease, box-shadow .25s ease; }
       .album-card:hover{ transform:translateY(-3px); box-shadow:0 14px 34px color-mix(in srgb, var(--foreground) 12%, transparent); }
-      .album-cover{ aspect-ratio:12/18; max-height:340px; width:100%; object-fit:cover; display:block; background:linear-gradient(150deg,#57101f,#380a14); }
-      .album-cover-fallback{ aspect-ratio:12/18; max-height:340px; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; color:#f3d98b; font-family:Georgia,'Times New Roman',serif; font-size:22px; background:radial-gradient(130% 120% at 50% 0%, #7c1a2c 0%, #57101f 55%, #380a14 100%); }
+      .album-cover{ aspect-ratio:3/2; max-height:300px; width:100%; object-fit:cover; display:block; background:linear-gradient(150deg,#57101f,#380a14); }
+      .album-cover-fallback{ aspect-ratio:3/2; max-height:300px; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; color:#f3d98b; font-family:Georgia,'Times New Roman',serif; font-size:22px; background:radial-gradient(130% 120% at 50% 0%, #7c1a2c 0%, #57101f 55%, #380a14 100%); }
       .album-meta{ padding:14px 16px 16px; }
       .album-meta h3{ margin:0 0 4px; font-size:17px; line-height:1.3; }
       .album-meta p{ margin:0; color:var(--muted-foreground); font-size:13.5px; line-height:1.45; }
@@ -858,6 +858,7 @@
       /* Reader overlay — StPageFlip canvas engine (same as Digital Flipbook Platform) */
       .reader{ position:fixed; inset:0; z-index:200; display:none; flex-direction:column; background:radial-gradient(120% 140% at 50% 0%, #5a1220 0%, #380a14 52%, #1d050b 100%); color:#f7ead2; }
       .reader.open{ display:flex; }
+      body.reader-open .lightbox, body.reader-open .wa-float, body.reader-open .chat, body.reader-open .chat-fab{ display:none !important; }
       .reader-bar{ display:flex; align-items:center; gap:10px; padding:12px 16px; flex-wrap:wrap; }
       .reader-title{ font-family:Georgia,'Times New Roman',serif; font-size:18px; margin:0; flex:1; min-width:140px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .reader-btn{ min-height:42px; padding:9px 16px; border-radius:999px; border:1px solid rgba(217,180,92,.55); background:rgba(255,250,240,.08); color:#f7ead2; font-weight:600; font-size:14px; cursor:pointer; font-family:inherit; }
@@ -2095,6 +2096,7 @@
         var pdfDoc = null, leaves = [], leafUrls = [], objectUrls = [];
         var pageFlip = null, currentIndex = 0, orientation = 'landscape';
         var renderedCount = 0, lastSyncedCount = 0, openToken = 0, zoomed = false;
+        var leafRatio = 1.5; // leaf width/height, auto-detected per PDF (18x12 album leaf = 1.5)
         var pageCanvasCache = new Map();
         var syncTimer = null, resizeTimer = null;
         var placeholderUrl = null;
@@ -2135,27 +2137,27 @@
         }
         function makePlaceholder(){
           if (placeholderUrl) return placeholderUrl;
-          var c = document.createElement('canvas'); c.width = 600; c.height = 900;
+          var c = document.createElement('canvas'); c.width = 900; c.height = Math.round(900 / leafRatio);
           var x = c.getContext('2d');
-          var g = x.createLinearGradient(0, 0, 600, 900);
+          var g = x.createLinearGradient(0, 0, c.width, c.height);
           g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#f3e5c8');
-          x.fillStyle = g; x.fillRect(0, 0, 600, 900);
+          x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
           x.fillStyle = '#a98c52'; x.font = '28px Georgia, serif'; x.textAlign = 'center';
-          x.fillText('Loading page…', 300, 460);
+          x.fillText('Loading page…', c.width / 2, c.height / 2);
           placeholderUrl = c.toDataURL('image/jpeg', 0.8);
           return placeholderUrl;
         }
         function leafTargetWidth(){
           var stageW = stage.clientWidth || window.innerWidth;
-          var leafCss = stageW < 680 ? stageW - 24 : Math.min((stageW - 32) / 2, 620);
+          var leafCss = stageW < 680 ? stageW - 24 : Math.min((stageW - 32) / 2, 760);
           var dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-          return Math.round(Math.max(720, Math.min(1150, leafCss * dpr)));
+          return Math.round(Math.max(720, Math.min(1200, leafCss * dpr)));
         }
         function pageCanvas(pageNum){
           if (pageCanvasCache.has(pageNum)) return pageCanvasCache.get(pageNum);
           var job = pdfDoc.getPage(pageNum).then(function(page){
             var base = page.getViewport({ scale: 1 });
-            var isSpread = (base.width / base.height) >= 2.2 && pageNum !== 1;
+            var isSpread = (base.width / base.height) >= leafRatio * 1.6;
             var targetW = leafTargetWidth() * (isSpread ? 2 : 1);
             var viewport = page.getViewport({ scale: targetW / base.width });
             var canvas = document.createElement('canvas');
@@ -2190,6 +2192,17 @@
         function renderLeaf(idx){
           if (leafUrls[idx]) return Promise.resolve(leafUrls[idx]);
           var leaf = leaves[idx];
+          if (leaf.blank){
+            var bc = document.createElement('canvas');
+            bc.width = 900; bc.height = Math.round(900 / leafRatio);
+            var bx = bc.getContext('2d', { alpha: false });
+            var bg = bx.createLinearGradient(0, 0, bc.width, bc.height);
+            bg.addColorStop(0, '#fffaf0'); bg.addColorStop(1, '#f3e5c8');
+            bx.fillStyle = bg; bx.fillRect(0, 0, bc.width, bc.height);
+            return canvasToUrl(bc).then(function(url){
+              leafUrls[idx] = url; renderedCount++; return url;
+            });
+          }
           return pageCanvas(leaf.page).then(function(canvas){
             var out = canvas;
             if (leaf.half){
@@ -2275,11 +2288,13 @@
           var portrait = availW < 680;
           var w, h;
           if (portrait){
-            w = Math.min(availW, availH * (2 / 3), 560);
-            h = w * 1.5;
+            // Single leaf: width/height = leafRatio (landscape album leaf 18x12).
+            w = Math.min(availW, availH * leafRatio, 820);
+            h = w / leafRatio;
           } else {
-            w = Math.min(availW, availH * (4 / 3), 1240);
-            h = w * 0.75;
+            // Open spread: two leaves side by side, width/height = 2*leafRatio.
+            w = Math.min(availW, availH * 2 * leafRatio, 1500);
+            h = w / (2 * leafRatio);
           }
           if (zoomed){ w = Math.round(w * 1.55); h = Math.round(h * 1.55); }
           bookEl.style.width = Math.round(w) + 'px';
@@ -2331,8 +2346,9 @@
           sizeBook();
           bookEl.hidden = false;
           pageFlip = new PageFlip(flipEl, {
-            width: 600, height: 900, size: 'stretch',
-            minWidth: 300, maxWidth: 1000, minHeight: 450, maxHeight: 1500,
+            width: 900, height: Math.round(900 / leafRatio), size: 'stretch',
+            minWidth: 300, maxWidth: 1100,
+            minHeight: Math.round(300 / leafRatio), maxHeight: Math.round(1100 / leafRatio),
             drawShadow: !reduced,
             flippingTime: reduced ? 1 : 650,
             usePortrait: true,
@@ -2366,10 +2382,50 @@
           applyDpr();
           syncUi();
         }
+
+        // Build flip leaves from PDF page ratios, preserving designed spreads.
+        // - Single page (e.g. 18x12 cover, ratio ~1.5) = one leaf.
+        // - Spread page (e.g. 36x12, ratio ~3) = left + right leaves, and the
+        //   pair must land on (odd, even) indices so StPageFlip showCover
+        //   opens them together; a blank leaf is inserted before a spread
+        //   that would otherwise start on an even index (mixed single pages).
+        // - If the first page is a spread it is the cover wrap: its right
+        //   half is the front cover (first leaf), its left half the back
+        //   cover (last leaf), inside pages in order between.
+        function detectLeafRatio(pages){
+          if (!pages.length) return 1.5;
+          var min = Math.min.apply(null, pages.map(function(pg){ return pg.ratio; }));
+          // All pages are wide spreads (no single leaf to measure): leaf is half.
+          var leaf = min >= 2.2 ? min / 2 : min;
+          return Math.max(0.4, Math.min(2.5, leaf));
+        }
+        function buildLeaves(pages){
+          var leaf = detectLeafRatio(pages);
+          var out = [];
+          function isSpread(pg){ return pg.ratio >= leaf * 1.6; }
+          function pushSpread(pg){
+            if (out.length > 0 && out.length % 2 === 0) out.push({ blank: true });
+            out.push({ page: pg.page, half: 'l' }, { page: pg.page, half: 'r' });
+          }
+          function pushPage(pg){
+            if (isSpread(pg)) pushSpread(pg);
+            else out.push({ page: pg.page, half: null });
+          }
+          if (pages.length > 1 && isSpread(pages[0])){
+            out.push({ page: pages[0].page, half: 'r' }); // front cover
+            for (var i = 1; i < pages.length; i++) pushPage(pages[i]);
+            if (out.length % 2 === 0) out.push({ blank: true });
+            out.push({ page: pages[0].page, half: 'l' }); // back cover
+          } else {
+            pages.forEach(pushPage);
+          }
+          return out;
+        }
         function openAlbum(album){
           var token = ++openToken;
           titleEl.textContent = album.title;
           reader.classList.add('open');
+          document.body.classList.add('reader-open');
           zoomed = false;
           document.body.style.overflow = 'hidden';
           statusEl.hidden = false; statusEl.textContent = 'Opening album…';
@@ -2397,15 +2453,9 @@
             }
             return Promise.all(jobs).then(function(pages){
               pages.sort(function(a, b){ return a.page - b.page; });
-              pages.forEach(function(pg){
-                // 12x36 inside spreads (ratio ~3) split at the exact centre
-                // fold into two 12x18 leaves; the 12x18 cover stays single.
-                if (pg.ratio >= 2.2 && pg.page !== 1){
-                  leaves.push({ page: pg.page, half: 'l' }, { page: pg.page, half: 'r' });
-                } else {
-                  leaves.push({ page: pg.page, half: null });
-                }
-              });
+              leafRatio = detectLeafRatio(pages);
+              placeholderUrl = null;
+              leaves = buildLeaves(pages);
               leafUrls = new Array(leaves.length).fill(null);
               return loaded.PageFlip;
             });
@@ -2454,6 +2504,7 @@
         function closeAlbum(){
           openToken++;
           reader.classList.remove('open');
+          document.body.classList.remove('reader-open');
           document.body.style.overflow = '';
           if (document.fullscreenElement) document.exitFullscreen().catch(function(){});
           clearTimeout(syncTimer);
