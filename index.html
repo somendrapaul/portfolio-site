@@ -879,9 +879,9 @@
       body.reader-open .topbar, body.reader-open .lightbox, body.reader-open .wa-float,
       body.reader-open .chat-launcher, body.reader-open .chat-panel, body.reader-open .to-top,
       body.reader-open .cookie-consent{ display:none !important; visibility:hidden !important; pointer-events:none !important; }
-      .reader-bar,.reader-foot,.reader-hint,.reader-side{ transition:opacity .35s ease; }
+      .reader-bar,.reader-foot,.reader-hint{ transition:opacity .35s ease; }
       .reader.controls-hidden .reader-bar,.reader.controls-hidden .reader-foot,
-      .reader.controls-hidden .reader-hint,.reader.controls-hidden .reader-side{ opacity:0; pointer-events:none; }
+      .reader.controls-hidden .reader-hint{ opacity:0; pointer-events:none; }
       .reader.controls-hidden{ cursor:none; }
       .reader-bar{ display:flex; align-items:center; gap:10px; padding:12px 16px; flex-wrap:wrap; }
       .reader-title{ font-family:Georgia,'Times New Roman',serif; font-size:18px; margin:0; flex:1; min-width:140px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -895,16 +895,11 @@
       .reader-book .stf__parent{ margin:0 auto; }
       .reader-book canvas{ display:block; filter:drop-shadow(0 26px 44px rgba(0,0,0,.55)); }
       .reader.zoomed .reader-book canvas{ pointer-events:none; }
-      .reader-side{ position:absolute; top:50%; transform:translateY(-50%); z-index:20; width:52px; height:52px; border-radius:50%; border:1px solid rgba(217,180,92,.55); background:rgba(29,5,11,.55); color:#f7ead2; font-size:30px; line-height:1; cursor:pointer; backdrop-filter:blur(6px); }
-      .reader-side:hover:not(:disabled){ background:rgba(87,16,31,.85); }
-      .reader-side:disabled{ opacity:.25; cursor:default; }
-      .reader-side.prev{ left:14px; } .reader-side.next{ right:14px; }
       .reader-loadbar{ height:3px; margin:0 16px; border-radius:99px; background:rgba(247,234,210,.14); overflow:hidden; opacity:0; transition:opacity .3s ease; }
       .reader-loadbar.on{ opacity:1; }
       .reader-loadbar i{ display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#a98c52,#f3d98b,#a98c52); background-size:200% 100%; animation:reader-shimmer 1.4s linear infinite; transition:width .4s ease; }
       @keyframes reader-shimmer{ from{ background-position:200% 0; } to{ background-position:-200% 0; } }
       .reader-status .shimmer{ width:min(420px,80vw); height:12px; margin:18px auto 0; border-radius:99px; background:linear-gradient(90deg,rgba(247,234,210,.10),rgba(243,217,139,.45),rgba(247,234,210,.10)); background-size:200% 100%; animation:reader-shimmer 1.4s linear infinite; }
-      @media (max-width:700px){ .reader-side{ width:44px; height:44px; font-size:26px; } .reader-side.prev{ left:6px; } .reader-side.next{ right:6px; } }
       .reader-hint{ text-align:center; color:#cbb27f; font-size:12.5px; padding:8px 16px 0; letter-spacing:.04em; }
       .reader-foot{ display:flex; align-items:center; justify-content:center; gap:12px; padding:10px 16px 18px; flex-wrap:wrap; }
       .reader-count{ font-size:13px; letter-spacing:.12em; color:#ecd9b4; min-width:110px; text-align:center; }
@@ -1421,12 +1416,10 @@
             <button class="reader-btn" type="button" id="readerClose">Close ✕</button>
           </div>
           <div class="reader-stage-wrap">
-            <button class="reader-side prev" id="readerSidePrev" type="button" aria-label="Previous page">‹</button>
             <div class="reader-stage" id="readerStage">
               <div class="reader-status" id="readerStatus">Opening album…<div class="shimmer"></div></div>
               <div class="reader-book" id="readerBook" hidden></div>
             </div>
-            <button class="reader-side next" id="readerSideNext" type="button" aria-label="Next page">›</button>
           </div>
           <div class="reader-loadbar" id="readerLoadbar" aria-hidden="true"><i></i></div>
           <div class="reader-hint">Drag a page corner, swipe, tap a side, or use ← → keys</div>
@@ -2000,8 +1993,6 @@
         var progressEl = document.getElementById('readerProgress');
         var loadbar = document.getElementById('readerLoadbar');
         var loadbarFill = loadbar ? loadbar.querySelector('i') : null;
-        var sidePrev = document.getElementById('readerSidePrev');
-        var sideNext = document.getElementById('readerSideNext');
         var zoomBtn = document.getElementById('readerZoom');
         var fullBtn = document.getElementById('readerFull');
         var prevBtn = document.getElementById('readerPrev');
@@ -2300,8 +2291,6 @@
           nextBtn.disabled = idx >= leaves.length - 1 ||
             (orientation !== 'portrait' && idx + 2 >= leaves.length && idx !== 0);
           if (orientation !== 'portrait' && idx === 0) nextBtn.disabled = leaves.length < 2;
-          sidePrev.disabled = prevBtn.disabled;
-          sideNext.disabled = nextBtn.disabled;
           applyBookTransform();
         }
         function initFlip(PageFlip){
@@ -2500,8 +2489,6 @@
           fullBtn.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
           setTimeout(function(){ sizeBook(); if (pageFlip){ pageFlip.update(); applyDpr(); } }, 60);
         });
-        sidePrev.addEventListener('click', function(){ if (pageFlip) pageFlip.flipPrev('bottom'); showControls(); });
-        sideNext.addEventListener('click', function(){ if (pageFlip) pageFlip.flipNext('bottom'); showControls(); });
         ['mousemove','touchstart'].forEach(function(ev){
           reader.addEventListener(ev, showControls, { passive: true });
         });
