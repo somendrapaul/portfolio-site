@@ -892,6 +892,7 @@
       .reader-stage{ flex:1; min-height:0; overflow:hidden; padding:10px; display:flex; align-items:center; justify-content:center; touch-action:none; scrollbar-width:none; }
       .reader-stage::-webkit-scrollbar{ display:none; }
       .reader-book{ position:relative; margin:0 auto; flex:none; background:transparent; border-radius:3px; will-change:transform; }
+      .reader-book.book-animating{ transition:transform .45s ease, clip-path .45s ease; }
       .reader-book .stf__parent{ margin:0 auto; }
       .reader-book canvas{ display:block; filter:drop-shadow(0 26px 44px rgba(0,0,0,.55)); }
       .reader.zoomed .reader-book canvas{ pointer-events:none; }
@@ -1956,10 +1957,11 @@
               fb.textContent = album.title; wrap.appendChild(fb);
             }
             var badge = document.createElement('span'); badge.className = 'album-badge';
-            // Album format: single cover + 12x36 spreads -> leaves ~= 2*pdfPages-1
-            var leafCount = album.leafCount || album.pages ||
-              (album.pageCount > 1 ? album.pageCount * 2 - 1 : album.pageCount);
-            badge.textContent = leafCount ? leafCount + ' pages · Flipbook' : 'Flipbook';
+            // pageCount is PDF sheets (cover sheet + 12x36 spread sheets);
+            // leaf/face count depends on single vs spread mix, so label
+            // sheets truthfully instead of guessing faces.
+            var sheetCount = album.pageCount || album.pages || album.leafCount;
+            badge.textContent = sheetCount ? sheetCount + ' sheets · Flipbook' : 'Flipbook';
             wrap.appendChild(badge);
             var openTag = document.createElement('span'); openTag.className = 'album-open';
             openTag.textContent = 'Open album →'; wrap.appendChild(openTag);
@@ -2241,16 +2243,39 @@
           bookEl.style.height = Math.round(h) + 'px';
           applyBookTransform();
         }
+        // showCover puts a lone cover on the right half and a lone last
+        // leaf on the left half of the full-width book canvas; the other
+        // half is painted blank white. Shifting alone centres the leaf
+        // but leaves that white half visible, running off the viewport
+        // edge. So when settled on cover/last, shift AND clip the blank
+        // half away; while flipping, unclip so the turning page is whole.
+        var bookFlipping = false, bookAnimTimer = null, lastBookMode = '';
+        function bookMode(){
+          if (orientation === 'portrait' || !leaves.length || bookFlipping) return 'spread';
+          if (currentIndex === 0) return 'cover';
+          if (currentIndex >= leaves.length - 1 && leaves.length > 1) return 'last';
+          return 'spread';
+        }
         function coverShift(){
-          // showCover puts a lone cover/last leaf on one half; shift the
-          // book so that leaf sits centred instead of half-blank.
-          if (orientation === 'portrait' || !leaves.length) return 0;
           var w = bookEl.offsetWidth || 0;
-          if (currentIndex === 0) return -w / 4;
-          if (currentIndex >= leaves.length - 1 && leaves.length % 2 === 1) return w / 4;
+          var mode = bookMode();
+          if (mode === 'cover') return -w / 4;
+          if (mode === 'last') return w / 4;
           return 0;
         }
         function applyBookTransform(){
+          var mode = bookMode();
+          if (mode !== lastBookMode){
+            lastBookMode = mode;
+            bookEl.classList.add('book-animating');
+            clearTimeout(bookAnimTimer);
+            bookAnimTimer = setTimeout(function(){
+              bookEl.classList.remove('book-animating');
+            }, 500);
+          }
+          bookEl.style.clipPath = zoomScale > 1.01 ? 'none'
+            : mode === 'cover' ? 'inset(0 0 0 50%)'
+            : mode === 'last' ? 'inset(0 50% 0 0)' : 'none';
           bookEl.style.transform =
             'translate(' + (coverShift() + panX) + 'px,' + panY + 'px) scale(' + zoomScale + ')';
           reader.classList.toggle('zoomed', zoomScale > 1.01);
@@ -2350,7 +2375,13 @@
             disableFlipByClick: false,
             startPage: 0
           });
+          pageFlip.on('changeState', function(e){
+            var st = String(e.data || '');
+            bookFlipping = (st === 'flipping' || st === 'user_fold');
+            applyBookTransform();
+          });
           pageFlip.on('flip', function(e){
+            bookFlipping = false;
             currentIndex = Number(e.data) || 0;
             if (zoomScale > 1.01){ zoomScale = 1; panX = 0; panY = 0; }
             syncUi(); showControls();
@@ -2720,6 +2751,8 @@
           objectUrls = []; leafUrls = []; leafJobs = []; leafFailures = []; leaves = []; pageCanvasCache.clear();
           progressEl.textContent = '';
           zoomScale = 1; panX = 0; panY = 0;
+          bookFlipping = false; lastBookMode = '';
+          bookEl.style.clipPath = 'none'; bookEl.style.transform = '';
           reader.classList.remove('controls-hidden');
           clearTimeout(controlsTimer);
           if (loadbar) loadbar.classList.remove('on');
