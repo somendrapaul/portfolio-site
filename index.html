@@ -2018,6 +2018,8 @@
         var pageCanvasCache = new Map();
         var syncTimer = null, resizeTimer = null;
         var placeholderUrl = null;
+        var pdfBufferCache = null; // {url, buffer} last album only
+        var currentAbort = null;
 
         var scriptPromises = {};
         function loadScript(src, integrity){
@@ -2071,6 +2073,9 @@
           var stageW = stage.clientWidth || window.innerWidth;
           var leafCss = stageW < 680 ? stageW - 24 : Math.min((stageW - 32) / 2, 760);
           var dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+          // Mobile: smaller first render (huge print-page JPEGs are the
+          // memory/CPU bottleneck in Android webviews); desktop unchanged.
+          if (stageW < 680) return Math.round(Math.max(560, Math.min(680, leafCss * dpr)));
           return Math.round(Math.max(720, Math.min(1200, leafCss * dpr)));
         }
         function pageCanvas(pageNum){
@@ -2410,6 +2415,83 @@
           var p = document.getElementById('readerStatusText');
           if (p) p.textContent = text;
         }
+
+        function fmtMB(bytes){ return (bytes / 1048576).toFixed(1); }
+        // Download the PDF ourselves with a streamed fetch so progress is
+        // real (% + MB + speed) on every browser. pdf.js range mode
+        // (disableAutoFetch + 1MB chunks) made many sequential range
+        // requests: tens of seconds on desktop, >90s timeout on Android
+        // webview for 22-36MB print PDFs, and onProgress never fired.
+        // No absolute deadline: only a stall (no bytes for 45s) errors.
+        function fetchPdf(album, token){
+          if (pdfBufferCache && pdfBufferCache.url === album.pdfUrl){
+            statusText('Opening album… preparing pages');
+            return Promise.resolve(pdfBufferCache.buffer);
+          }
+          var ctrl = ('AbortController' in window) ? new AbortController() : null;
+          currentAbort = ctrl;
+          var stallTimer = null, lastBytes = 0, started = Date.now(), lastShown = 0;
+          function armStall(){
+            clearTimeout(stallTimer);
+            stallTimer = setTimeout(function(){
+              if (ctrl) try { ctrl.abort(); } catch (e) {}
+            }, 45000);
+          }
+          armStall();
+          return fetch(album.pdfUrl, ctrl ? { signal: ctrl.signal } : {})
+          .then(function(res){
+            if (!res.ok) throw new Error('album fetch ' + res.status);
+            var total = Number(res.headers.get('content-length')) || 0;
+            if (!res.body || !res.body.getReader){
+              return res.arrayBuffer();
+            }
+            var reader = res.body.getReader();
+            var chunks = [], loaded = 0;
+            function pump(){
+              return reader.read().then(function(r){
+                if (token !== openToken){
+                  try { reader.cancel(); } catch (e) {}
+                  throw new Error('cancelled');
+                }
+                if (r.done){
+                  clearTimeout(stallTimer);
+                  var buf = new Uint8Array(loaded), off = 0;
+                  chunks.forEach(function(c){ buf.set(c, off); off += c.length; });
+                  return buf.buffer;
+                }
+                chunks.push(r.value); loaded += r.value.length;
+                if (loaded !== lastBytes){ lastBytes = loaded; armStall(); }
+                var now = Date.now();
+                if (now - lastShown > 250){
+                  lastShown = now;
+                  var secs = Math.max(1, (now - started) / 1000);
+                  var speed = fmtMB(loaded / secs);
+                  if (total){
+                    var pct = Math.min(100, Math.round(loaded / total * 100));
+                    statusText('Opening album… ' + pct + '% downloaded (' +
+                      fmtMB(loaded) + ' of ' + fmtMB(total) + ' MB · ' + speed + ' MB/s)');
+                    if (loadbar){ loadbar.classList.add('on');
+                      if (loadbarFill) loadbarFill.style.width = pct + '%'; }
+                  } else {
+                    statusText('Opening album… ' + fmtMB(loaded) +
+                      ' MB downloaded · ' + speed + ' MB/s');
+                  }
+                }
+                return pump();
+              });
+            }
+            return pump();
+          }).then(function(buffer){
+            clearTimeout(stallTimer);
+            if (currentAbort === ctrl) currentAbort = null;
+            pdfBufferCache = { url: album.pdfUrl, buffer: buffer };
+            return buffer;
+          }).catch(function(err){
+            clearTimeout(stallTimer);
+            if (currentAbort === ctrl) currentAbort = null;
+            throw err;
+          });
+        }
         function openAlbum(album){
           var token = ++openToken;
           titleEl.textContent = album.title;
@@ -2434,23 +2516,31 @@
           .then(function(libs){
             if (token !== openToken) return null;
             statusText('Opening album… downloading pages');
-            loadingTask = libs[0].getDocument({
-              url: album.pdfUrl,
-              disableAutoFetch: true,
-              rangeChunkSize: 1048576,
-              disableFontFace: true
+            return fetchPdf(album, token).then(function(buffer){
+              if (token !== openToken) return null;
+              statusText('Opening album… preparing pages');
+              // slice(): pdf.js transfers the buffer to its worker, which
+              // would neuter our cached copy and break reopening.
+              loadingTask = libs[0].getDocument({
+                data: buffer.slice(0),
+                disableFontFace: true
+              });
+              return withTimeout(loadingTask.promise, 60000, 'album parse timed out');
+            }).catch(function(err){
+              if (token !== openToken || (err && err.message === 'cancelled')) throw err;
+              // Fallback: pdf.js URL mode with large range chunks, in case
+              // streamed fetch is blocked (CORS/webview quirk).
+              statusText('Opening album… retrying download');
+              loadingTask = libs[0].getDocument({
+                url: album.pdfUrl,
+                disableAutoFetch: false,
+                rangeChunkSize: 4194304,
+                disableFontFace: true
+              });
+              return withTimeout(loadingTask.promise, 180000, 'album download timed out');
+            }).then(function(doc){
+              return doc ? { PageFlip: libs[1], doc: doc } : null;
             });
-            if (loadingTask.onProgress){
-              loadingTask.onProgress = function(ev){
-                if (token !== openToken || !ev || !ev.total) return;
-                var pct = Math.min(100, Math.round(ev.loaded / ev.total * 100));
-                statusText('Opening album… ' + pct + '% downloaded (' +
-                  (ev.loaded / 1048576).toFixed(1) + ' of ' +
-                  (ev.total / 1048576).toFixed(1) + ' MB)');
-              };
-            }
-            return withTimeout(loadingTask.promise, 90000, 'album download timed out')
-              .then(function(doc){ return { PageFlip: libs[1], doc: doc }; });
           }).then(function(loaded){
             if (!loaded || token !== openToken) return null;
             pdfDoc = loaded.doc;
@@ -2527,6 +2617,7 @@
         }
         function closeAlbum(){
           openToken++;
+          if (currentAbort){ try { currentAbort.abort(); } catch (e) {} currentAbort = null; }
           reader.classList.remove('open');
           reader.classList.remove('loading');
           document.body.classList.remove('reader-open');
