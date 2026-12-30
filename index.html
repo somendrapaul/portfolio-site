@@ -2020,6 +2020,8 @@
         var placeholderUrl = null;
         var pdfBufferCache = null; // {url, buffer} last album only
         var currentAbort = null;
+        var currentLoadingTask = null;
+        var leafJobs = [], leafFailures = [];
 
         var scriptPromises = {};
         function loadScript(src, integrity){
@@ -2094,6 +2096,9 @@
               return canvas;
             });
           });
+          job.catch(function(){
+            if (pageCanvasCache.get(pageNum) === job) pageCanvasCache.delete(pageNum);
+          });
           pageCanvasCache.set(pageNum, job);
           if (pageCanvasCache.size > 3){
             var first = pageCanvasCache.keys().next().value;
@@ -2116,6 +2121,13 @@
         }
         function renderLeaf(idx){
           if (leafUrls[idx]) return Promise.resolve(leafUrls[idx]);
+          if (leafJobs[idx]) return leafJobs[idx];
+          var job = renderLeafNow(idx);
+          leafJobs[idx] = job;
+          job.catch(function(){ if (leafJobs[idx] === job) leafJobs[idx] = null; });
+          return job;
+        }
+        function renderLeafNow(idx){
           var leaf = leaves[idx];
           if (leaf.blank){
             var bc = document.createElement('canvas');
@@ -2200,9 +2212,13 @@
               if (window.requestIdleCallback) requestIdleCallback(step, { timeout: 120 });
               else setTimeout(step, 0);
             }).catch(function(){
-              // Leave placeholder; move on so one bad page cannot stall the book.
-              leafUrls[idx] = makePlaceholder(); renderedCount++;
-              updateProgress(); setTimeout(step, 0);
+              // Retry a stalled/failed page a few times in the background;
+              // only a repeatedly failing page becomes a placeholder.
+              leafFailures[idx] = (leafFailures[idx] || 0) + 1;
+              if (leafFailures[idx] >= 3){
+                leafUrls[idx] = makePlaceholder(); renderedCount++;
+              }
+              updateProgress(); setTimeout(step, 400);
             });
           }
           step();
@@ -2417,11 +2433,11 @@
         }
 
         function fmtMB(bytes){ return (bytes / 1048576).toFixed(1); }
-        // Download the PDF ourselves with a streamed fetch so progress is
-        // real (% + MB + speed) on every browser. pdf.js range mode
-        // (disableAutoFetch + 1MB chunks) made many sequential range
-        // requests: tens of seconds on desktop, >90s timeout on Android
-        // webview for 22-36MB print PDFs, and onProgress never fired.
+        // FALLBACK ONLY: streamed fetch download with real progress.
+        // Primary opening is pdf.js progressive range/streaming by URL
+        // (yesterday's smooth config: getDocument({url}) defaults), so
+        // cover + first spread flip before the full 22-36MB arrives.
+        // This full download runs only if progressive mode truly stalls.
         // No absolute deadline: only a stall (no bytes for 45s) errors.
         function fetchPdf(album, token){
           if (pdfBufferCache && pdfBufferCache.url === album.pdfUrl){
@@ -2506,99 +2522,158 @@
           setStatus(album, 'Opening album…');
           bookEl.hidden = true;
           progressEl.textContent = ''; countEl.textContent = '';
-          leaves = []; leafUrls = []; renderedCount = 0; lastSyncedCount = 0;
+          leaves = []; leafUrls = []; leafJobs = []; leafFailures = []; renderedCount = 0; lastSyncedCount = 0;
           currentIndex = 0; pageCanvasCache.clear();
           if (pageFlip){ try { pageFlip.destroy(); } catch (e) {} pageFlip = null; }
           bookEl.textContent = '';
 
           var loadingTask = null;
-          withTimeout(Promise.all([loadPdfJs(), loadPageFlip()]), 25000, 'reader libraries timed out')
-          .then(function(libs){
-            if (token !== openToken) return null;
+          // Progressive opening, as it worked smooth on 28-29 Dec:
+          // pdf.js by URL with its defaults (range + stream + auto-fetch)
+          // resolves the document and first pages long before a 22-36MB
+          // print PDF has fully downloaded; cover + first spread render
+          // first, neighbours prepare quietly in the background.
+          // Round-2's full-download-before-first-flip regressed this.
+          function loadDocProgressive(libs){
+            if (pdfBufferCache && pdfBufferCache.url === album.pdfUrl){
+              statusText('Opening album… preparing pages');
+              loadingTask = libs[0].getDocument({
+                data: pdfBufferCache.buffer.slice(0), disableFontFace: true
+              });
+              currentLoadingTask = loadingTask;
+              return withTimeout(loadingTask.promise, 60000, 'album parse timed out');
+            }
             statusText('Opening album… downloading pages');
+            return new Promise(function(resolve, reject){
+              var settled = false, stallTimer = null;
+              function armStall(){
+                clearTimeout(stallTimer);
+                stallTimer = setTimeout(function(){
+                  if (settled) return;
+                  settled = true;
+                  try { loadingTask.destroy(); } catch (e) {}
+                  reject(new Error('album download stalled'));
+                }, 45000);
+              }
+              loadingTask = libs[0].getDocument({ url: album.pdfUrl });
+              currentLoadingTask = loadingTask;
+              armStall();
+              loadingTask.onProgress = function(prog){
+                if (token !== openToken || settled) return;
+                armStall(); // bytes are moving: never a hard deadline
+                if (prog && prog.total){
+                  var pct = Math.min(100, Math.round(prog.loaded / prog.total * 100));
+                  statusText('Opening album… ' + pct + '% downloaded (' +
+                    fmtMB(prog.loaded) + ' of ' + fmtMB(prog.total) + ' MB)');
+                  if (loadbar){ loadbar.classList.add('on');
+                    if (loadbarFill) loadbarFill.style.width = pct + '%'; }
+                }
+              };
+              loadingTask.promise.then(function(doc){
+                if (settled) return;
+                settled = true; clearTimeout(stallTimer);
+                resolve(doc);
+              }, function(err){
+                if (settled) return;
+                settled = true; clearTimeout(stallTimer);
+                reject(err);
+              });
+            });
+          }
+          function loadDocFallback(libs){
+            // Only if progressive mode truly stalls/errors: streamed full
+            // download with %/MB/speed progress, then parse from data.
+            statusText('Opening album… retrying download');
             return fetchPdf(album, token).then(function(buffer){
               if (token !== openToken) return null;
               statusText('Opening album… preparing pages');
-              // slice(): pdf.js transfers the buffer to its worker, which
-              // would neuter our cached copy and break reopening.
               loadingTask = libs[0].getDocument({
-                data: buffer.slice(0),
-                disableFontFace: true
+                data: buffer.slice(0), disableFontFace: true
               });
+              currentLoadingTask = loadingTask;
               return withTimeout(loadingTask.promise, 60000, 'album parse timed out');
-            }).catch(function(err){
+            });
+          }
+          withTimeout(Promise.all([loadPdfJs(), loadPageFlip()]), 25000, 'reader libraries timed out')
+          .then(function(libs){
+            if (token !== openToken) return null;
+            return loadDocProgressive(libs).catch(function(err){
               if (token !== openToken || (err && err.message === 'cancelled')) throw err;
-              // Fallback: pdf.js URL mode with large range chunks, in case
-              // streamed fetch is blocked (CORS/webview quirk).
-              statusText('Opening album… retrying download');
-              loadingTask = libs[0].getDocument({
-                url: album.pdfUrl,
-                disableAutoFetch: false,
-                rangeChunkSize: 4194304,
-                disableFontFace: true
-              });
-              return withTimeout(loadingTask.promise, 180000, 'album download timed out');
+              return loadDocFallback(libs);
             }).then(function(doc){
               return doc ? { PageFlip: libs[1], doc: doc } : null;
             });
           }).then(function(loaded){
             if (!loaded || token !== openToken) return null;
             pdfDoc = loaded.doc;
-            // Geometry from first two + last two pages only. Waiting for
-            // getPage() on every page of a large print PDF was the hang:
-            // album pages are uniform spreads, with cover/tail singles.
+            // Geometry from first two + last two pages only (uniform
+            // spreads, cover/tail singles). Each probe times out to a
+            // sensible album ratio instead of blocking opening.
             var n = pdfDoc.numPages;
             var probe = [1, 2, n - 1, n].filter(function(pg, i, arr){
               return pg >= 1 && pg <= n && arr.indexOf(pg) === i;
             });
             return Promise.all(probe.map(function(pg){
-              return pdfDoc.getPage(pg).then(function(page){
-                var vp = page.getViewport({ scale: 1 });
-                return { page: pg, ratio: vp.width / vp.height };
-              });
+              return withTimeout(pdfDoc.getPage(pg), 20000, 'page probe timed out')
+                .then(function(page){
+                  var vp = page.getViewport({ scale: 1 });
+                  return { page: pg, ratio: vp.width / vp.height };
+                }).catch(function(){ return { page: pg, ratio: null }; });
             })).then(function(found){
               var byPage = {};
-              found.forEach(function(f){ byPage[f.page] = f.ratio; });
-              var inside = byPage[2] || byPage[1];
+              found.forEach(function(f){ if (f.ratio) byPage[f.page] = f.ratio; });
+              var inside = byPage[2] || byPage[1] || 3;
               var pages = [];
               for (var pg = 1; pg <= n; pg++){
-                pages.push({ page: pg, ratio: byPage[pg] || inside });
+                pages.push({ page: pg, ratio: byPage[pg] || (pg === 1 ? (byPage[1] || 1.5) : inside) });
               }
               leafRatio = detectLeafRatio(pages);
               placeholderUrl = null;
               leaves = buildLeaves(pages);
               leafUrls = new Array(leaves.length).fill(null);
+              leafJobs = new Array(leaves.length).fill(null);
+              leafFailures = new Array(leaves.length).fill(0);
               return loaded.PageFlip;
             });
           }).then(function(PageFlip){
             if (!PageFlip || token !== openToken) return;
             statusText('Opening album… preparing cover');
-            // Cover leaf only before opening; first spread and neighbours
-            // prepare quietly in the background render loop.
-            return withTimeout(renderLeaf(0), 60000, 'cover render timed out')
-              .catch(function(){
-                leafUrls[0] = makePlaceholder(); renderedCount++;
-              })
-              .then(function(){
-                if (token !== openToken) return;
-                var img = new Image(); img.src = leafUrls[0];
-                var decode = img.decode ? img.decode().catch(function(){}) : Promise.resolve();
-                return withTimeout(decode, 1500, 'decode').catch(function(){});
-              })
-              .then(function(){
-                if (token !== openToken) return;
-                reader.classList.remove('loading');
-                statusEl.hidden = true;
-                initFlip(PageFlip);
-                updateProgress();
-                renderLoop(token);
-                showControls();
+            // Cover + first spread first (yesterday's chain), each with a
+            // timeout so a slow page cannot block opening; unrendered
+            // leaves keep preparing in the background render loop.
+            var first = Math.min(3, leaves.length);
+            var chain = Promise.resolve();
+            for (var i = 0; i < first; i++){
+              (function(idx){
+                chain = chain.then(function(){
+                  if (token !== openToken) return;
+                  return withTimeout(renderLeaf(idx), 30000, 'leaf render timed out')
+                    .catch(function(){});
+                });
+              })(i);
+            }
+            return chain.then(function(){
+              if (token !== openToken) return;
+              var decodes = leafUrls.slice(0, 3).filter(Boolean).map(function(url){
+                var img = new Image(); img.src = url;
+                return img.decode ? img.decode().catch(function(){}) : Promise.resolve();
               });
+              return withTimeout(Promise.all(decodes), 1500, 'decode').catch(function(){});
+            }).then(function(){
+              if (token !== openToken) return;
+              reader.classList.remove('loading');
+              statusEl.hidden = true;
+              initFlip(PageFlip);
+              updateProgress();
+              renderLoop(token);
+              showControls();
+            });
           }).catch(function(err){
             if (token !== openToken) return;
             if (loadingTask && loadingTask.destroy){
               try { loadingTask.destroy(); } catch (e) {}
             }
+            if (currentLoadingTask === loadingTask) currentLoadingTask = null;
             bookEl.hidden = true;
             reader.classList.add('loading'); // keeps Close visible/usable
             reader.classList.remove('controls-hidden');
@@ -2618,6 +2693,10 @@
         function closeAlbum(){
           openToken++;
           if (currentAbort){ try { currentAbort.abort(); } catch (e) {} currentAbort = null; }
+          if (currentLoadingTask){
+            try { currentLoadingTask.destroy(); } catch (e) {}
+            currentLoadingTask = null;
+          }
           reader.classList.remove('open');
           reader.classList.remove('loading');
           document.body.classList.remove('reader-open');
@@ -2628,7 +2707,7 @@
           bookEl.textContent = ''; bookEl.hidden = true;
           if (pdfDoc){ try { pdfDoc.destroy(); } catch (e) {} pdfDoc = null; }
           objectUrls.forEach(function(u){ try { URL.revokeObjectURL(u); } catch (e) {} });
-          objectUrls = []; leafUrls = []; leaves = []; pageCanvasCache.clear();
+          objectUrls = []; leafUrls = []; leafJobs = []; leafFailures = []; leaves = []; pageCanvasCache.clear();
           progressEl.textContent = '';
           zoomScale = 1; panX = 0; panY = 0;
           reader.classList.remove('controls-hidden');
