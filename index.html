@@ -2084,7 +2084,7 @@
           if (pageCanvasCache.has(pageNum)) return pageCanvasCache.get(pageNum);
           var job = pdfDoc.getPage(pageNum).then(function(page){
             var base = page.getViewport({ scale: 1 });
-            var isSpread = (base.width / base.height) >= leafRatio * 1.6;
+            var isSpread = (base.width / base.height) >= 2.2;
             var targetW = leafTargetWidth() * (isSpread ? 2 : 1);
             var viewport = page.getViewport({ scale: targetW / base.width });
             var canvas = document.createElement('canvas');
@@ -2606,13 +2606,18 @@
           }).then(function(loaded){
             if (!loaded || token !== openToken) return null;
             pdfDoc = loaded.doc;
-            // Geometry from first two + last two pages only (uniform
-            // spreads, cover/tail singles). Each probe times out to a
-            // sensible album ratio instead of blocking opening.
+            // Geometry from EVERY page (yesterday's chain): page 2 can
+            // be a single inside-cover leaf (Divay & Shreya: p1+p2 are
+            // 12x18 singles, p3-31 are 12x36 spreads, p32 single), so
+            // probing only first/last pages and assigning page 2's
+            // ratio to all inside pages squeezed every full 12x36
+            // spread into one 12x18 leaf. Each probe times out to a
+            // fallback instead of blocking opening; an unknown inside
+            // page falls back to the widest known inside ratio (the
+            // spread ratio), never to the cover/single ratio.
             var n = pdfDoc.numPages;
-            var probe = [1, 2, n - 1, n].filter(function(pg, i, arr){
-              return pg >= 1 && pg <= n && arr.indexOf(pg) === i;
-            });
+            var probe = [];
+            for (var pp = 1; pp <= n; pp++) probe.push(pp);
             return Promise.all(probe.map(function(pg){
               return withTimeout(pdfDoc.getPage(pg), 20000, 'page probe timed out')
                 .then(function(page){
@@ -2622,10 +2627,15 @@
             })).then(function(found){
               var byPage = {};
               found.forEach(function(f){ if (f.ratio) byPage[f.page] = f.ratio; });
-              var inside = byPage[2] || byPage[1] || 3;
+              var inside = 0;
+              found.forEach(function(f){
+                if (f.ratio && f.page >= 3 && f.ratio > inside) inside = f.ratio;
+              });
+              if (!inside) inside = byPage[2] || 3;
               var pages = [];
               for (var pg = 1; pg <= n; pg++){
-                pages.push({ page: pg, ratio: byPage[pg] || (pg === 1 ? (byPage[1] || 1.5) : inside) });
+                pages.push({ page: pg, ratio: byPage[pg] ||
+                  (pg === 1 ? 1.5 : inside) });
               }
               leafRatio = detectLeafRatio(pages);
               placeholderUrl = null;
