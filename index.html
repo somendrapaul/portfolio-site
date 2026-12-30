@@ -904,7 +904,12 @@
       .reader-foot{ display:flex; align-items:center; justify-content:center; gap:12px; padding:10px 16px 18px; flex-wrap:wrap; }
       .reader-count{ font-size:13px; letter-spacing:.12em; color:#ecd9b4; min-width:110px; text-align:center; }
       .reader-progress{ display:none; }
-      .reader-status{ text-align:center; color:#ecd9b4; padding:40px 20px; font-size:15px; }
+      .reader-status{ text-align:center; color:#ecd9b4; padding:24px 20px; font-size:15px; max-width:min(680px,92vw); }
+      .reader-status img{ display:block; width:min(560px,86vw); aspect-ratio:3/2; object-fit:cover; margin:0 auto 16px; border-radius:6px; box-shadow:0 24px 60px rgba(0,0,0,.55); }
+      .reader-status p{ margin:0; }
+      .reader.loading .reader-bar,.reader.loading .reader-foot,.reader.loading .reader-hint{ opacity:1 !important; pointer-events:auto !important; }
+      .reader-bar{ position:relative; z-index:5; }
+      .reader-retry{ margin-top:16px; }
       .reader input[type="range"]{ accent-color:#d9b45c; width:min(320px,60vw); }
       @media (max-width:700px){
         .album-grid{ grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
@@ -1966,6 +1971,11 @@
             if (album.description){ var d = document.createElement('p'); d.textContent = album.description; meta.appendChild(d); }
             card.appendChild(meta);
             card.addEventListener('click', function(){ openAlbum(album); });
+            ['pointerenter','focus','touchstart'].forEach(function(ev){
+              card.addEventListener(ev, function(){
+                loadPdfJs().catch(function(){}); loadPageFlip().catch(function(){});
+              }, { passive: true, once: true });
+            });
             grid.appendChild(card);
           });
           shelf.appendChild(grid);
@@ -2250,6 +2260,7 @@
           clearTimeout(controlsTimer);
           controlsTimer = setTimeout(function(){
             if (reader.classList.contains('open') &&
+                !reader.classList.contains('loading') &&
                 document.activeElement !== slider)
               reader.classList.add('controls-hidden');
           }, 2800);
@@ -2377,15 +2388,40 @@
           }
           return out;
         }
+        function withTimeout(promise, ms, label){
+          return Promise.race([promise, new Promise(function(_, reject){
+            setTimeout(function(){ reject(new Error(label || 'timeout')); }, ms);
+          })]);
+        }
+        function setStatus(album, text){
+          statusEl.textContent = '';
+          if (album && album.coverUrl){
+            var img = document.createElement('img');
+            img.src = album.coverUrl; img.alt = '';
+            statusEl.appendChild(img);
+          }
+          var p = document.createElement('p'); p.id = 'readerStatusText';
+          p.textContent = text; statusEl.appendChild(p);
+          var sh = document.createElement('div'); sh.className = 'shimmer';
+          statusEl.appendChild(sh);
+          statusEl.hidden = false;
+        }
+        function statusText(text){
+          var p = document.getElementById('readerStatusText');
+          if (p) p.textContent = text;
+        }
         function openAlbum(album){
           var token = ++openToken;
           titleEl.textContent = album.title;
           reader.classList.add('open');
+          reader.classList.add('loading');
+          reader.classList.remove('controls-hidden');
           document.body.classList.add('reader-open');
           zoomScale = 1; panX = 0; panY = 0; showControls();
           document.body.style.overflow = 'hidden';
-          statusEl.hidden = false;
-          statusEl.innerHTML = 'Opening album…<div class="shimmer"></div>';
+          // Cover preview instantly, so the album is visible in seconds
+          // even while a large print PDF is still downloading.
+          setStatus(album, 'Opening album…');
           bookEl.hidden = true;
           progressEl.textContent = ''; countEl.textContent = '';
           leaves = []; leafUrls = []; renderedCount = 0; lastSyncedCount = 0;
@@ -2393,23 +2429,51 @@
           if (pageFlip){ try { pageFlip.destroy(); } catch (e) {} pageFlip = null; }
           bookEl.textContent = '';
 
-          Promise.all([loadPdfJs(), loadPageFlip()]).then(function(libs){
+          var loadingTask = null;
+          withTimeout(Promise.all([loadPdfJs(), loadPageFlip()]), 25000, 'reader libraries timed out')
+          .then(function(libs){
             if (token !== openToken) return null;
-            return libs[0].getDocument({ url: album.pdfUrl }).promise.then(function(doc){
-              return { PageFlip: libs[1], doc: doc };
+            statusText('Opening album… downloading pages');
+            loadingTask = libs[0].getDocument({
+              url: album.pdfUrl,
+              disableAutoFetch: true,
+              rangeChunkSize: 1048576,
+              disableFontFace: true
             });
+            if (loadingTask.onProgress){
+              loadingTask.onProgress = function(ev){
+                if (token !== openToken || !ev || !ev.total) return;
+                var pct = Math.min(100, Math.round(ev.loaded / ev.total * 100));
+                statusText('Opening album… ' + pct + '% downloaded (' +
+                  (ev.loaded / 1048576).toFixed(1) + ' of ' +
+                  (ev.total / 1048576).toFixed(1) + ' MB)');
+              };
+            }
+            return withTimeout(loadingTask.promise, 90000, 'album download timed out')
+              .then(function(doc){ return { PageFlip: libs[1], doc: doc }; });
           }).then(function(loaded){
             if (!loaded || token !== openToken) return null;
             pdfDoc = loaded.doc;
-            var jobs = [];
-            for (var p = 1; p <= pdfDoc.numPages; p++){
-              jobs.push(pdfDoc.getPage(p).then(function(page){
+            // Geometry from first two + last two pages only. Waiting for
+            // getPage() on every page of a large print PDF was the hang:
+            // album pages are uniform spreads, with cover/tail singles.
+            var n = pdfDoc.numPages;
+            var probe = [1, 2, n - 1, n].filter(function(pg, i, arr){
+              return pg >= 1 && pg <= n && arr.indexOf(pg) === i;
+            });
+            return Promise.all(probe.map(function(pg){
+              return pdfDoc.getPage(pg).then(function(page){
                 var vp = page.getViewport({ scale: 1 });
-                return { page: page.pageNumber, ratio: vp.width / vp.height };
-              }));
-            }
-            return Promise.all(jobs).then(function(pages){
-              pages.sort(function(a, b){ return a.page - b.page; });
+                return { page: pg, ratio: vp.width / vp.height };
+              });
+            })).then(function(found){
+              var byPage = {};
+              found.forEach(function(f){ byPage[f.page] = f.ratio; });
+              var inside = byPage[2] || byPage[1];
+              var pages = [];
+              for (var pg = 1; pg <= n; pg++){
+                pages.push({ page: pg, ratio: byPage[pg] || inside });
+              }
               leafRatio = detectLeafRatio(pages);
               placeholderUrl = null;
               leaves = buildLeaves(pages);
@@ -2418,39 +2482,45 @@
             });
           }).then(function(PageFlip){
             if (!PageFlip || token !== openToken) return;
-            // Cover + first spread only, so the book opens instantly;
-            // nearby spreads prepare quietly in the background.
-            var first = Math.min(3, leaves.length);
-            var chain = Promise.resolve();
-            var done = 0;
-            for (var i = 0; i < first; i++){
-              (function(idx){
-                chain = chain.then(function(){
-                  if (token !== openToken) return;
-                  return renderLeaf(idx).then(function(){ done++; });
-                });
-              })(i);
-            }
-            return chain.then(function(){
-              if (token !== openToken) return;
-              // Decode the first images before first paint to avoid blank flip.
-              var decodes = leafUrls.slice(0, 3).filter(Boolean).map(function(url){
-                var img = new Image(); img.src = url;
-                return img.decode ? img.decode().catch(function(){}) : Promise.resolve();
-              });
-              return Promise.all(decodes).then(function(){
+            statusText('Opening album… preparing cover');
+            // Cover leaf only before opening; first spread and neighbours
+            // prepare quietly in the background render loop.
+            return withTimeout(renderLeaf(0), 60000, 'cover render timed out')
+              .catch(function(){
+                leafUrls[0] = makePlaceholder(); renderedCount++;
+              })
+              .then(function(){
                 if (token !== openToken) return;
+                var img = new Image(); img.src = leafUrls[0];
+                var decode = img.decode ? img.decode().catch(function(){}) : Promise.resolve();
+                return withTimeout(decode, 1500, 'decode').catch(function(){});
+              })
+              .then(function(){
+                if (token !== openToken) return;
+                reader.classList.remove('loading');
                 statusEl.hidden = true;
                 initFlip(PageFlip);
                 updateProgress();
                 renderLoop(token);
+                showControls();
               });
-            });
-          }).catch(function(){
+          }).catch(function(err){
             if (token !== openToken) return;
+            if (loadingTask && loadingTask.destroy){
+              try { loadingTask.destroy(); } catch (e) {}
+            }
             bookEl.hidden = true;
-            statusEl.hidden = false;
-            statusEl.textContent = 'This album could not be opened. Please check your connection and tap the album again.';
+            reader.classList.add('loading'); // keeps Close visible/usable
+            reader.classList.remove('controls-hidden');
+            setStatus(album, 'This album could not be opened. Please check your connection and try again.');
+            var sh = statusEl.querySelector('.shimmer');
+            if (sh) sh.remove();
+            var retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'reader-btn reader-retry';
+            retry.textContent = 'Try again';
+            retry.addEventListener('click', function(){ openAlbum(album); });
+            statusEl.appendChild(retry);
             if (loadbar) loadbar.classList.remove('on');
             progressEl.textContent = '';
           });
@@ -2458,6 +2528,7 @@
         function closeAlbum(){
           openToken++;
           reader.classList.remove('open');
+          reader.classList.remove('loading');
           document.body.classList.remove('reader-open');
           document.body.style.overflow = '';
           if (document.fullscreenElement) document.exitFullscreen().catch(function(){});
