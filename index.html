@@ -1195,6 +1195,73 @@
         .diamond,.plus,.tri,.dotgrid-b{ display:none; }
       }
     </style>
+    <style id="sticky-contrast-fix">
+      /* Sticky filter + opaque heads/nav + pill contrast fix 2 Jan 2027.
+         General Framer-like qualities only; no Framer project reference. */
+      .bg-decor{ opacity:.30; }
+      /* Nav: near-solid so artwork never ghosts through the links */
+      .topbar{
+        background:color-mix(in srgb, var(--card) 98%, transparent);
+        backdrop-filter:blur(10px) saturate(1.2); -webkit-backdrop-filter:blur(10px) saturate(1.2);
+        border-color:color-mix(in srgb, var(--foreground) 14%, transparent);
+      }
+      .topbar::before{ opacity:.28; }
+      .topbar::after{ opacity:.16; }
+      .nav a{ color:color-mix(in srgb, var(--foreground) 84%, var(--background)); font-weight:550; }
+      .nav a:hover{ color:var(--foreground); }
+      /* Filter pills: dark readable text + clear border when inactive */
+      .filters .chip{
+        color:var(--foreground); font-weight:600;
+        background:color-mix(in srgb, var(--card) 97%, transparent);
+        border:1.5px solid color-mix(in srgb, var(--foreground) 38%, transparent);
+        backdrop-filter:none; -webkit-backdrop-filter:none;
+        box-shadow:0 4px 14px color-mix(in srgb, var(--foreground) 8%, transparent);
+      }
+      .filters .chip:hover{ border-color:var(--primary); color:var(--foreground); }
+      .filters .chip:focus-visible{ outline:2px solid var(--ring); outline-offset:2px; }
+      .filters .chip[aria-pressed="true"]{
+        background:var(--primary); color:var(--primary-foreground);
+        border-color:var(--primary); font-weight:700;
+      }
+      /* Filter bar sticks for the whole Selected Work section.
+         Its parent is the tall #work section; ancestors use
+         overflow-x:clip (sticky-safe), no transform on the bar. */
+      #work .filters{
+        position:sticky; top:74px; z-index:15;
+        padding:10px; margin:0 -10px 14px; border-radius:18px;
+        background:color-mix(in srgb, var(--background) 98%, transparent);
+        border:1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+        box-shadow:0 16px 36px color-mix(in srgb, var(--foreground) 12%, transparent);
+      }
+      /* Floating clutter: smaller assistant, slimmer WhatsApp pill.
+         Back-to-top threshold raised in JS (deep scroll only). */
+      .chat-launcher{ width:44px; height:44px; min-height:44px; }
+      .wa-float{ min-height:48px; padding:10px 16px; }
+      section,#albums{ scroll-margin-top:44px; }
+      @media (min-width:701px){
+        /* Section heads fully opaque, clear of the nav (bottom ~66px) */
+        .sec-head{
+          top:74px; z-index:14;
+          background:color-mix(in srgb, var(--background) 99%, transparent);
+          backdrop-filter:none; -webkit-backdrop-filter:none;
+          border:1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+          box-shadow:0 16px 36px color-mix(in srgb, var(--foreground) 12%, transparent);
+        }
+        #work .sec-head{ position:static; }
+      }
+      @media (max-width:700px){
+        section,#albums{ scroll-margin-top:30px; }
+        .bg-decor{ opacity:.28; }
+        /* One-row scrollable filter bar, sticky under the slim header */
+        #work .filters{
+          top:62px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
+          -webkit-overflow-scrolling:touch; padding:8px; margin:0 -8px 12px;
+        }
+        #work .filters::-webkit-scrollbar{ display:none; }
+        #work .filters .chip{ flex:none; min-height:36px; padding:7px 12px; font-size:13px; }
+        .wa-float{ min-height:44px; padding:10px; }
+      }
+    </style>
   </head>
   <body>
     <!-- Google Tag Manager (noscript) -->
@@ -1956,7 +2023,7 @@
         var toTop = document.getElementById('backToTop');
         function syncToTop(){
           if (!toTop) return;
-          var show = window.scrollY > 1200;
+          var show = window.scrollY > 2200;
           toTop.classList.toggle('show', show);
         }
         window.addEventListener('scroll', syncToTop, { passive:true });
@@ -3392,29 +3459,41 @@
     </script>
 
     <script>
-      /* Fast anchor jumps: capped-duration scroll instead of slow native
-         smooth scrolling over the long work section. */
+      /* Fast anchor jumps: short capped scroll (<300ms) landing the
+         section heading just below the sticky nav, instead of slow
+         native smooth scrolling over the long work section. */
       (function(){
         var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var raf = null;
+        function cancel(){ if (raf) cancelAnimationFrame(raf); raf = null; }
+        ['wheel','touchstart','keydown'].forEach(function(ev){
+          window.addEventListener(ev, cancel, { passive:true });
+        });
         document.querySelectorAll('a[href^="#"]').forEach(function(a){
           a.addEventListener('click', function(e){
             var id = a.getAttribute('href').slice(1);
             var target = id && document.getElementById(id);
             if (!target) return;
             e.preventDefault();
+            cancel();
             var bar = document.querySelector('.topbar');
-            var offset = (bar ? bar.getBoundingClientRect().height : 0) + 18;
-            var dest = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+            var barRect = bar ? bar.getBoundingClientRect() : null;
+            /* Nav bottom edge (sticky top offset included) + small gap */
+            var offset = barRect ? Math.max(0, barRect.bottom) + 8 : 76;
+            /* Land on the heading itself, not the section padding */
+            var anchorEl = target.querySelector('.sec-head') || target;
+            var dest = Math.max(0, anchorEl.getBoundingClientRect().top + window.scrollY - offset);
             try{ history.pushState(null,'','#'+id); }catch(err){}
             if (reduce || Math.abs(dest-window.scrollY) < 4){ window.scrollTo(0,dest); return; }
-            var start = window.scrollY, dist = dest-start, t0 = null, dur = 520;
+            var start = window.scrollY, dist = dest-start, t0 = null;
+            var dur = Math.min(280, Math.max(150, Math.abs(dist) * 0.06));
             function step(ts){
               if (!t0) t0 = ts;
               var k = Math.min((ts-t0)/dur,1), ease = 1-Math.pow(1-k,3);
               window.scrollTo(0, start + dist*ease);
-              if (k < 1) requestAnimationFrame(step);
+              raf = k < 1 ? requestAnimationFrame(step) : null;
             }
-            requestAnimationFrame(step);
+            raf = requestAnimationFrame(step);
           });
         });
       })();
