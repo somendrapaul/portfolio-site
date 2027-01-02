@@ -975,28 +975,33 @@
          reduced-motion visitors always see full content immediately. */
       :root{ --ease-out:cubic-bezier(.22,.61,.21,1); --ease-spring:cubic-bezier(.34,1.4,.44,1); }
 
-      /* Page + header entrance */
-      html.motion-on .topbar{ animation:fm-drop .65s var(--ease-out) both; }
-      html.motion-on .wrap{ animation:fm-fade .5s ease-out both; }
-      @keyframes fm-drop{ from{ opacity:0; transform:translateY(-14px); } to{ opacity:1; transform:none; } }
-      @keyframes fm-fade{ from{ opacity:0; } to{ opacity:1; } }
+      /* Page + header entrance — partial opacity start, never a blank page */
+      html.motion-on .topbar{ animation:fm-drop .45s var(--ease-out) both; }
+      html.motion-on .wrap{ animation:fm-fade .35s ease-out both; }
+      @keyframes fm-drop{ from{ opacity:.3; transform:translateY(-8px); } to{ opacity:1; transform:none; } }
+      @keyframes fm-fade{ from{ opacity:.35; } to{ opacity:1; } }
 
-      /* Hero entrance stagger */
-      html.motion-on .hero .badge{ animation:fm-up .7s var(--ease-out) .05s both; }
-      html.motion-on .hero h1{ animation:fm-up .8s var(--ease-out) .14s both; }
-      html.motion-on .hero .lead{ animation:fm-up .8s var(--ease-out) .26s both; }
-      html.motion-on .hero .meta{ animation:fm-up .8s var(--ease-out) .36s both; }
-      html.motion-on .hero .cta{ animation:fm-up .8s var(--ease-out) .46s both; }
-      html.motion-on .hero-img{ animation:fm-clip 1s var(--ease-out) .55s both; }
-      html.motion-on .hero-img img{ animation:fm-imgzoom 1.4s var(--ease-out) .55s both; }
-      html.motion-on .hero-cap{ animation:fm-up .7s var(--ease-out) 1.05s both; }
-      html.motion-on .stats .stat{ animation:fm-up .7s var(--ease-out) backwards; }
-      html.motion-on .stats .stat:nth-child(1){ animation-delay:.95s; }
-      html.motion-on .stats .stat:nth-child(2){ animation-delay:1.05s; }
-      html.motion-on .stats .stat:nth-child(3){ animation-delay:1.15s; }
+      /* Hero entrance stagger — headline/CTA/image substantially visible
+         within ~400-600ms, starting from partial opacity + small rise */
+      html.motion-on .hero .badge{ animation:fm-hero-up .45s var(--ease-out) both; }
+      html.motion-on .hero h1{ animation:fm-hero-up .5s var(--ease-out) .04s both; }
+      html.motion-on .hero .lead{ animation:fm-hero-up .5s var(--ease-out) .09s both; }
+      html.motion-on .hero .meta{ animation:fm-hero-up .5s var(--ease-out) .14s both; }
+      html.motion-on .hero .cta{ animation:fm-hero-up .5s var(--ease-out) .19s both; }
+      html.motion-on .hero-img{ animation:fm-hero-clip .65s var(--ease-out) .16s both; }
+      html.motion-on .hero-img img{ animation:fm-imgzoom .9s var(--ease-out) .16s both; }
+      html.motion-on .hero-cap{ animation:fm-hero-up .45s var(--ease-out) .38s both; }
+      html.motion-on .stats .stat{ animation:fm-hero-up .5s var(--ease-out) backwards; }
+      html.motion-on .stats .stat:nth-child(1){ animation-delay:.32s; }
+      html.motion-on .stats .stat:nth-child(2){ animation-delay:.38s; }
+      html.motion-on .stats .stat:nth-child(3){ animation-delay:.44s; }
+      @keyframes fm-hero-up{ from{ opacity:.25; transform:translateY(12px); } to{ opacity:1; transform:none; } }
+      @keyframes fm-hero-clip{ from{ opacity:.3; clip-path:inset(0 0 18% 0 round 20px); transform:translateY(10px); } to{ opacity:1; clip-path:inset(0 0 0 0 round 20px); transform:none; } }
       @keyframes fm-up{ from{ opacity:0; transform:translateY(24px); } to{ opacity:1; transform:none; } }
-      @keyframes fm-clip{ from{ opacity:0; clip-path:inset(0 0 100% 0 round 20px); transform:translateY(18px); } to{ opacity:1; clip-path:inset(0 0 0 0 round 20px); transform:none; } }
-      @keyframes fm-imgzoom{ from{ transform:scale(1.08); } to{ transform:scale(1); } }
+      @keyframes fm-imgzoom{ from{ transform:scale(1.04); } to{ transform:scale(1); } }
+      /* Failsafe: JS adds .hero-done after 900ms — hero fully revealed even
+         if an animation is delayed/stuck on a slow phone */
+      html.hero-done .topbar,html.hero-done .wrap,html.hero-done .hero .badge,html.hero-done .hero h1,html.hero-done .hero .lead,html.hero-done .hero .meta,html.hero-done .hero .cta,html.hero-done .hero-img,html.hero-done .hero-img img,html.hero-done .hero-cap,html.hero-done .stats .stat{ animation:none !important; opacity:1 !important; transform:none !important; clip-path:none !important; }
 
       /* Scroll reveal (once, IntersectionObserver adds .rv-in) */
       html.motion-on .rv{ opacity:0; transform:translateY(24px); transition:opacity .75s var(--ease-out) var(--rv-d,0s), transform .75s var(--ease-out) var(--rv-d,0s); }
@@ -1048,8 +1053,8 @@
       /* Mobile: lighter motion */
       @media (max-width:700px){
         html.motion-on .rv{ transform:translateY(14px); transition-duration:.55s,.55s; }
-        html.motion-on .hero h1,html.motion-on .hero .lead,html.motion-on .hero .meta,html.motion-on .hero .cta{ animation-duration:.6s; }
-        html.motion-on .hero-img{ animation-duration:.75s; }
+        html.motion-on .hero h1,html.motion-on .hero .lead,html.motion-on .hero .meta,html.motion-on .hero .cta{ animation-duration:.45s; }
+        html.motion-on .hero-img{ animation-duration:.55s; }
       }
       /* Reduced motion: everything visible, no animation (global rule also applies) */
       @media (prefers-reduced-motion: reduce){
@@ -2995,6 +3000,9 @@
         var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (reduce) return; /* content stays fully visible, no motion layer */
         document.documentElement.classList.add('motion-on');
+        /* Hero failsafe: script runs immediately at end of body (no load-event
+           wait); force-reveal hero after 900ms whatever happens */
+        setTimeout(function(){ document.documentElement.classList.add('hero-done'); }, 900);
 
         /* --- Stats count-up (final text restored exactly) --- */
         function countUp(el){
@@ -3002,7 +3010,7 @@
           var m = raw.match(/^(\d+)(.*)$/);
           if (!m) return;
           var target = parseInt(m[1], 10), suffix = m[2] || '';
-          var start = null, dur = 950;
+          var start = null, dur = 700;
           function tick(ts){
             if (!start) start = ts;
             var t = Math.min((ts - start) / dur, 1);
@@ -3011,7 +3019,7 @@
             if (t < 1) requestAnimationFrame(tick);
             else el.textContent = raw;
           }
-          setTimeout(function(){ requestAnimationFrame(tick); }, 900);
+          setTimeout(function(){ requestAnimationFrame(tick); }, 350);
         }
         document.querySelectorAll('.stats .stat b').forEach(countUp);
 
