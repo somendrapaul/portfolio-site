@@ -912,6 +912,46 @@
       .reader-bar{ position:relative; z-index:5; }
       .reader-retry{ margin-top:16px; }
       .reader input[type="range"]{ accent-color:#d9b45c; width:min(320px,60vw); }
+      /* Landscape-only phone reader: inner wrapper is CSS-rotated 90deg
+         when the phone is held portrait and orientation lock is
+         unavailable (iPhone Safari), so the full 12x36 spread always
+         shows landscape and the user turns the phone sideways. */
+      .reader.open{ display:block; }
+      .reader-inner{ display:flex; flex-direction:column; width:100%; height:100%; min-height:0; }
+      .reader.rotated .reader-inner{ position:absolute; left:50%; top:50%;
+        width:100vh; height:100vw; width:100dvh; height:100dvw;
+        transform:translate(-50%,-50%) rotate(90deg); transform-origin:center; }
+      .reader-rotate-hint{ position:absolute; top:64px; left:50%; z-index:6;
+        transform:translateX(-50%); padding:8px 16px; border-radius:999px;
+        background:rgba(29,5,11,.82); border:1px solid rgba(217,180,92,.55);
+        color:#f3d98b; font-size:13px; font-weight:600; letter-spacing:.03em;
+        white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .35s ease; }
+      .reader-rotate-hint.show{ opacity:1; }
+      /* Rotated fallback: Close + bottom controls always visible/readable */
+      .reader.rotated .reader-bar,.reader.rotated .reader-foot{
+        opacity:1 !important; pointer-events:auto !important; }
+      .reader.rotated .reader-status{ max-width:min(680px,92vh); }
+      .reader.rotated .reader-status img{ width:min(560px,86vh); }
+      .reader.rotated input[type="range"]{ width:min(320px,60vh); }
+      /* Compact bars on landscape phones (and rotated fallback, whose
+         inner height is the portrait width) so the spread fills max. */
+      .reader.rotated .reader-bar{ padding:6px 10px; }
+      .reader.rotated .reader-title{ font-size:15px; }
+      .reader.rotated .reader-btn{ min-height:36px; padding:6px 12px; font-size:13px; }
+      .reader.rotated .reader-foot{ padding:6px 10px 10px; gap:8px; }
+      .reader.rotated .reader-count{ min-width:86px; }
+      .reader.rotated .reader-hint{ display:none; }
+      .reader.rotated .reader-stage{ padding:6px; }
+      @media (pointer:coarse) and (max-height:500px){
+        .reader-bar{ padding:6px 10px; }
+        .reader-title{ font-size:15px; }
+        .reader-btn{ min-height:36px; padding:6px 12px; font-size:13px; }
+        .reader-foot{ padding:6px 10px 10px; gap:8px; }
+        .reader-count{ min-width:86px; }
+        .reader-hint{ display:none; }
+        .reader-stage{ padding:6px; }
+        .reader-rotate-hint{ top:52px; }
+      }
       @media (max-width:700px){
         .album-grid{ grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
       }
@@ -1730,6 +1770,7 @@
 
         <!-- ALBUM READER -->
         <div class="reader" id="albumReader" role="dialog" aria-modal="true" aria-label="Album reader">
+         <div class="reader-inner" id="readerInner">
           <div class="reader-bar">
             <h3 class="reader-title" id="readerTitle">Album</h3>
             <button class="reader-btn" type="button" id="readerZoom">Zoom</button>
@@ -1751,6 +1792,8 @@
             <input type="range" id="readerSlider" min="0" max="0" value="0" aria-label="Go to page" />
             <span class="reader-progress" id="readerProgress" aria-live="polite"></span>
           </div>
+          <div class="reader-rotate-hint" id="readerRotateHint" aria-hidden="true">Rotate phone for full album</div>
+         </div>
         </div>
 
         <section id="about">
@@ -2356,6 +2399,77 @@
         var currentAlbum = null;
         var albumLeafCache = new Map(); // pdfUrl -> rendered leaf urls (session)
         var readerReady = false; // cover flippable: loading UI must clear
+        var rotateHintEl = document.getElementById('readerRotateHint');
+        var rotateHintTimer = null;
+        /* Landscape-only on phones: full open spread always, never the
+           single-leaf portrait mode. Desktop (fine pointer) unchanged. */
+        function phoneReaderFor(coarse, minDim){ return !!coarse && minDim <= 600; }
+        function isPhoneReader(){
+          return phoneReaderFor(
+            window.matchMedia('(pointer: coarse)').matches,
+            Math.min(window.innerWidth, window.innerHeight));
+        }
+        function rotatedFor(phone, w, h){ return !!phone && h > w; }
+        function readerRotated(){ return reader.classList.contains('rotated'); }
+        function showRotateHint(){
+          if (!rotateHintEl) return;
+          clearTimeout(rotateHintTimer);
+          if (!readerRotated()){ rotateHintEl.classList.remove('show'); return; }
+          rotateHintEl.classList.add('show');
+          rotateHintTimer = setTimeout(function(){
+            rotateHintEl.classList.remove('show');
+          }, 3500);
+        }
+        function updateReaderLayout(){
+          var phone = isPhoneReader();
+          var rotated = reader.classList.contains('open') &&
+            rotatedFor(phone, window.innerWidth, window.innerHeight);
+          var changed = rotated !== readerRotated();
+          reader.classList.toggle('phone', phone);
+          reader.classList.toggle('rotated', rotated);
+          if (changed) showRotateHint();
+          return changed;
+        }
+        function lockLandscape(){
+          try {
+            if (screen.orientation && screen.orientation.lock){
+              var r = screen.orientation.lock('landscape');
+              if (r && r.catch) r.catch(function(){});
+            }
+          } catch (e) {}
+        }
+        function enterPhoneLandscape(){
+          updateReaderLayout();
+          if (!isPhoneReader()) return;
+          // Called from the album-open tap (user gesture): fullscreen +
+          // orientation lock on Android Chrome. iPhone Safari supports
+          // neither for elements, so the CSS-rotated fallback above
+          // (already applied by updateReaderLayout) carries it.
+          if (reader.requestFullscreen && !document.fullscreenElement){
+            var p = null;
+            try { p = reader.requestFullscreen(); } catch (e) {}
+            if (p && p.then) p.then(lockLandscape).catch(function(){});
+            else lockLandscape();
+          } else if (document.fullscreenElement) lockLandscape();
+        }
+        function exitPhoneLandscape(){
+          try {
+            if (screen.orientation && screen.orientation.unlock)
+              screen.orientation.unlock();
+          } catch (e) {}
+          if (document.fullscreenElement)
+            document.exitFullscreen().catch(function(){});
+        }
+        function relayoutBook(){
+          updateReaderLayout();
+          sizeBook();
+          if (pageFlip){
+            // update() re-shows the current spread: page is preserved,
+            // book re-centres at the new spread size (no left anchor).
+            try { pageFlip.update(); } catch (e) {}
+            applyDpr(); syncUi(); settleBook(300);
+          }
+        }
 
         var scriptPromises = {};
         function loadScript(src, integrity){
@@ -2406,6 +2520,14 @@
           return placeholderUrl;
         }
         function leafTargetWidth(){
+          if (isPhoneReader()){
+            // Leaf is half the landscape spread even while the phone is
+            // still portrait (rotated fallback / lock pending).
+            var longDim = Math.max(window.innerWidth, window.innerHeight);
+            var leafCssP = Math.max(280, (longDim - 32) / 2);
+            var dprP = Math.min(window.devicePixelRatio || 1, 1.5);
+            return Math.round(Math.max(600, Math.min(780, leafCssP * dprP)));
+          }
           var stageW = stage.clientWidth || window.innerWidth;
           var leafCss = stageW < 680 ? stageW - 24 : Math.min((stageW - 32) / 2, 760);
           var dpr = Math.min(window.devicePixelRatio || 1, 1.75);
@@ -2587,22 +2709,24 @@
           }
           step();
         }
-        function sizeBook(){
-          var availW = Math.max(280, stage.clientWidth - 20);
-          var availH = Math.max(320, stage.clientHeight - 20);
-          var portrait = availW < 680;
-          var w, h;
-          if (portrait){
-            // Single leaf: width/height = leafRatio (landscape album leaf 18x12).
-            w = Math.min(availW, availH * leafRatio, 820);
-            h = w / leafRatio;
-          } else {
-            // Open spread: two leaves side by side, width/height = 2*leafRatio.
-            w = Math.min(availW, availH * 2 * leafRatio, 1500);
-            h = w / (2 * leafRatio);
+        function bookSizeFor(availW, availH, ratio, phone){
+          // Phones: always the full open spread (two leaves = one
+          // 12x36), in real landscape and in the rotated portrait
+          // fallback alike (stage dims are already landscape there).
+          // Desktop narrow windows keep the single-leaf portrait mode.
+          if (!phone && availW < 680){
+            var w1 = Math.min(availW, availH * ratio, 820);
+            return { w: w1, h: w1 / ratio, portrait: true };
           }
-          bookEl.style.width = Math.round(w) + 'px';
-          bookEl.style.height = Math.round(h) + 'px';
+          var w2 = Math.min(availW, availH * 2 * ratio, 1500);
+          return { w: w2, h: w2 / (2 * ratio), portrait: false };
+        }
+        function sizeBook(){
+          var availW = Math.max(280, stage.clientWidth - 12);
+          var availH = Math.max(200, stage.clientHeight - 12);
+          var size = bookSizeFor(availW, availH, leafRatio, isPhoneReader());
+          bookEl.style.width = Math.round(size.w) + 'px';
+          bookEl.style.height = Math.round(size.h) + 'px';
           applyBookTransform();
         }
         // showCover puts a lone cover on the right half and a lone last
@@ -2675,8 +2799,14 @@
           if (scale <= 1.01){ zoomScale = 1; panX = 0; panY = 0; }
           else {
             var rect = stage.getBoundingClientRect();
-            var px = (cx == null ? rect.width / 2 : cx - rect.left) - rect.width / 2;
-            var py = (cy == null ? rect.height / 2 : cy - rect.top) - rect.height / 2;
+            var sx = (cx == null ? rect.left + rect.width / 2 : cx) -
+              (rect.left + rect.width / 2);
+            var sy = (cy == null ? rect.top + rect.height / 2 : cy) -
+              (rect.top + rect.height / 2);
+            // Rotated fallback: book-local axes are screen axes turned
+            // 90deg, so zoom-to-point must un-rotate the offset.
+            var px = readerRotated() ? sy : sx;
+            var py = readerRotated() ? -sx : sy;
             var k = scale / zoomScale;
             panX = px - (px - panX) * k; panY = py - (py - panY) * k;
             zoomScale = scale; clampPan();
@@ -2695,6 +2825,7 @@
           controlsTimer = setTimeout(function(){
             if (reader.classList.contains('open') &&
                 !reader.classList.contains('loading') &&
+                !readerRotated() &&
                 document.activeElement !== slider)
               reader.classList.add('controls-hidden');
           }, 2800);
@@ -2752,7 +2883,7 @@
             minHeight: Math.round(300 / leafRatio), maxHeight: Math.round(1100 / leafRatio),
             drawShadow: !reduced,
             flippingTime: reduced ? 1 : 650,
-            usePortrait: true,
+            usePortrait: !isPhoneReader(),
             showCover: true,
             autoSize: false,
             maxShadowOpacity: 0.45,
@@ -2788,7 +2919,8 @@
             settleBook(750);
           });
           pageFlip.on('changeOrientation', function(e){
-            orientation = String(e.data || orientation);
+            orientation = isPhoneReader() ? 'landscape'
+              : String(e.data || orientation);
             syncUi();
           });
           pageFlip.on('init', function(e){
@@ -2798,6 +2930,7 @@
           pageFlip.loadFromImages(currentUrls());
           lastSyncedCount = renderedCount;
           try { orientation = pageFlip.getOrientation() || orientation; } catch (e) {}
+          if (isPhoneReader()) orientation = 'landscape';
           applyDpr();
           syncUi();
         }
@@ -2944,6 +3077,7 @@
           currentAlbum = album; readerReady = false;
           titleEl.textContent = album.title;
           reader.classList.add('open');
+          enterPhoneLandscape(); // fullscreen+lock, or rotated fallback
           reader.classList.add('loading');
           reader.classList.remove('controls-hidden');
           document.body.classList.add('reader-open');
@@ -3178,11 +3312,15 @@
             try { currentLoadingTask.destroy(); } catch (e) {}
             currentLoadingTask = null;
           }
+          exitPhoneLandscape();
           reader.classList.remove('open');
           reader.classList.remove('loading');
+          reader.classList.remove('rotated');
+          reader.classList.remove('phone');
+          clearTimeout(rotateHintTimer);
+          if (rotateHintEl) rotateHintEl.classList.remove('show');
           document.body.classList.remove('reader-open');
           document.body.style.overflow = '';
-          if (document.fullscreenElement) document.exitFullscreen().catch(function(){});
           clearTimeout(syncTimer);
           if (pageFlip){ try { pageFlip.destroy(); } catch (e) {} pageFlip = null; }
           bookEl.textContent = ''; bookEl.hidden = true;
@@ -3232,13 +3370,19 @@
           showControls();
         });
         fullBtn.addEventListener('click', function(){
-          if (document.fullscreenElement) document.exitFullscreen().catch(function(){});
+          if (document.fullscreenElement) exitPhoneLandscape();
+          else if (isPhoneReader()) enterPhoneLandscape();
           else if (reader.requestFullscreen) reader.requestFullscreen().catch(function(){});
           showControls();
         });
         document.addEventListener('fullscreenchange', function(){
           fullBtn.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
-          setTimeout(function(){ sizeBook(); if (pageFlip){ pageFlip.update(); applyDpr(); syncUi(); settleBook(300); } }, 60);
+          // Manual fullscreen exit: reader stays open and usable; if the
+          // phone is portrait again the rotated fallback takes over.
+          if (document.fullscreenElement && isPhoneReader() &&
+              window.innerHeight > window.innerWidth) lockLandscape();
+          setTimeout(relayoutBook, 60);
+          setTimeout(relayoutBook, 350); // after rotation settles
         });
         ['mousemove','touchstart'].forEach(function(ev){
           reader.addEventListener(ev, showControls, { passive: true });
@@ -3265,8 +3409,9 @@
               (pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
             pinchDist = d;
           } else if (panStart && zoomScale > 1.01){
-            panX = panStart.panX + e.clientX - panStart.x;
-            panY = panStart.panY + e.clientY - panStart.y;
+            var dx = e.clientX - panStart.x, dy = e.clientY - panStart.y;
+            panX = panStart.panX + (readerRotated() ? dy : dx);
+            panY = panStart.panY + (readerRotated() ? -dx : dy);
             clampPan(); applyBookTransform();
           }
         });
@@ -3277,6 +3422,39 @@
         }
         stage.addEventListener('pointerup', endPointer);
         stage.addEventListener('pointercancel', endPointer);
+        /* Rotated fallback gestures: StPageFlip maps touches from the
+           canvas bounding box with no rotation compensation, so its
+           corner-drag would run on swapped axes. Block its touch/mouse
+           start while rotated and flip by visual swipe/tap instead
+           (visual right = screen down under the 90deg rotation).
+           Bottom buttons, slider, pinch zoom and pan keep working. */
+        ['touchstart', 'mousedown'].forEach(function(ev){
+          stage.addEventListener(ev, function(e){
+            if (readerRotated()) e.stopPropagation();
+          }, { capture: true, passive: true });
+        });
+        var gestureStart = null;
+        stage.addEventListener('pointerdown', function(e){
+          gestureStart = (readerRotated() && pointers.size === 1 &&
+            zoomScale <= 1.01)
+            ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
+        });
+        stage.addEventListener('pointerup', function(e){
+          if (!gestureStart || !readerRotated()){ gestureStart = null; return; }
+          var g = gestureStart; gestureStart = null;
+          if (zoomScale > 1.01 || pointers.size > 0) return;
+          var vdx = e.clientY - g.y;        // visual horizontal travel
+          var vdy = -(e.clientX - g.x);     // visual vertical travel
+          if (Math.abs(vdx) > 42 && Math.abs(vdx) > Math.abs(vdy) * 1.2){
+            if (vdx < 0) flipNextGuarded(); else flipPrevGuarded();
+          } else if (Math.hypot(vdx, vdy) < 12 && Date.now() - g.t < 400){
+            var side = e.clientY - window.innerHeight / 2;
+            if (side > 40) flipNextGuarded();
+            else if (side < -40) flipPrevGuarded();
+          }
+          showControls();
+        });
+        stage.addEventListener('pointercancel', function(){ gestureStart = null; });
         stage.addEventListener('dblclick', function(e){
           setZoom(zoomScale > 1.01 ? 1 : 1.8, e.clientX, e.clientY);
         });
@@ -3307,14 +3485,18 @@
           else if (e.key === 'ArrowRight') flipNextGuarded();
           else if (e.key === 'ArrowLeft') flipPrevGuarded();
         });
-        window.addEventListener('resize', function(){
-          if (!reader.classList.contains('open') || !pageFlip) return;
+        function onViewportChange(){
+          if (!reader.classList.contains('open')) return;
           clearTimeout(resizeTimer);
-          resizeTimer = setTimeout(function(){
-            sizeBook();
-            if (pageFlip){ pageFlip.update(); applyDpr(); syncUi(); settleBook(300); }
-          }, 200);
+          resizeTimer = setTimeout(relayoutBook, 120);
+        }
+        window.addEventListener('resize', onViewportChange);
+        window.addEventListener('orientationchange', function(){
+          onViewportChange();
+          setTimeout(relayoutBook, 450); // dimensions settle late on iOS
         });
+        if (window.visualViewport)
+          window.visualViewport.addEventListener('resize', onViewportChange);
       })();
     </script>
   
