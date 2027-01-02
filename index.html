@@ -2070,6 +2070,16 @@
             ['pointerenter','focus','touchstart'].forEach(function(ev){
               card.addEventListener(ev, function(){
                 loadPdfJs().catch(function(){}); loadPageFlip().catch(function(){});
+                // Warm the PDF's first range on intent only (never on shelf
+                // load), so opening starts from a hot CDN/browser cache.
+                // Respect Data Saver / very slow connections.
+                try {
+                  var conn = navigator.connection || {};
+                  if (!conn.saveData && !/2g/.test(conn.effectiveType || '') && album.pdfUrl){
+                    fetch(album.pdfUrl, { headers: { Range: 'bytes=0-524287' }, cache: 'force-cache' })
+                      .then(function(r){ return r.arrayBuffer(); }).catch(function(){});
+                  }
+                } catch (e) {}
               }, { passive: true, once: true });
             });
             grid.appendChild(card);
@@ -2118,6 +2128,9 @@
         var currentAbort = null;
         var currentLoadingTask = null;
         var leafJobs = [], leafFailures = [];
+        var currentAlbum = null;
+        var albumLeafCache = new Map(); // pdfUrl -> rendered leaf urls (session)
+        var readerReady = false; // cover flippable: loading UI must clear
 
         var scriptPromises = {};
         function loadScript(src, integrity){
@@ -2176,12 +2189,15 @@
           if (stageW < 680) return Math.round(Math.max(560, Math.min(680, leafCss * dpr)));
           return Math.round(Math.max(720, Math.min(1200, leafCss * dpr)));
         }
-        function pageCanvas(pageNum){
-          if (pageCanvasCache.has(pageNum)) return pageCanvasCache.get(pageNum);
+        function pageCanvas(pageNum, far){
+          var cacheKey = pageNum + (far ? ':far' : ':near');
+          if (pageCanvasCache.has(cacheKey)) return pageCanvasCache.get(cacheKey);
           var job = pdfDoc.getPage(pageNum).then(function(page){
             var base = page.getViewport({ scale: 1 });
             var isSpread = (base.width / base.height) >= 2.2;
-            var targetW = leafTargetWidth() * (isSpread ? 2 : 1);
+            // Far background pages render slightly smaller so they never
+            // compete with flipping; nearby/current spreads stay sharp.
+            var targetW = leafTargetWidth() * (far ? 0.78 : 1) * (isSpread ? 2 : 1);
             var viewport = page.getViewport({ scale: targetW / base.width });
             var canvas = document.createElement('canvas');
             canvas.width = Math.floor(viewport.width);
@@ -2193,12 +2209,12 @@
             });
           });
           job.catch(function(){
-            if (pageCanvasCache.get(pageNum) === job) pageCanvasCache.delete(pageNum);
+            if (pageCanvasCache.get(cacheKey) === job) pageCanvasCache.delete(cacheKey);
           });
-          pageCanvasCache.set(pageNum, job);
+          pageCanvasCache.set(cacheKey, job);
           if (pageCanvasCache.size > 3){
             var first = pageCanvasCache.keys().next().value;
-            if (first !== pageNum) pageCanvasCache.delete(first);
+            if (first !== cacheKey) pageCanvasCache.delete(first);
           }
           return job;
         }
@@ -2236,7 +2252,7 @@
               leafUrls[idx] = url; renderedCount++; return url;
             });
           }
-          return pageCanvas(leaf.page).then(function(canvas){
+          return pageCanvas(leaf.page, idx > currentIndex + 9).then(function(canvas){
             var out = canvas;
             if (leaf.half){
               out = document.createElement('canvas');
@@ -2262,12 +2278,28 @@
           }
           return -1;
         }
+        function nearbyReady(){
+          if (!leaves.length) return true;
+          var end = Math.min(leaves.length, currentIndex + 9);
+          for (var i = Math.max(0, currentIndex - 2); i < end; i++)
+            if (!leafUrls[i]) return false;
+          return true;
+        }
         function updateProgress(){
           if (!loadbar) return;
-          var done = !leaves.length || renderedCount >= leaves.length;
+          // The bar means "pages near you are preparing" — once the cover
+          // and next spreads are ready it fades out. It must not run for
+          // the whole 62-leaf background render and make a flippable
+          // album feel like it is still loading.
+          var done = nearbyReady();
           loadbar.classList.toggle('on', !done);
-          if (loadbarFill) loadbarFill.style.width =
-            (leaves.length ? Math.round(renderedCount / leaves.length * 100) : 0) + '%';
+          if (loadbarFill && !done){
+            var end = Math.min(leaves.length, currentIndex + 9), ready = 0, total = 0;
+            for (var i = Math.max(0, currentIndex - 2); i < end; i++){
+              total++; if (leafUrls[i]) ready++;
+            }
+            loadbarFill.style.width = (total ? Math.round(ready / total * 100) : 0) + '%';
+          } else if (loadbarFill) loadbarFill.style.width = '100%';
         }
         function currentUrls(){
           var ph = makePlaceholder();
@@ -2280,7 +2312,7 @@
             if (!leafUrls[i]) frontierNear = true;
           }
           var due = force || renderedCount >= leaves.length ||
-            (renderedCount - lastSyncedCount >= 12) ||
+            (renderedCount - lastSyncedCount >= 6) ||
             (frontierNear && renderedCount > lastSyncedCount);
           if (!due) return;
           clearTimeout(syncTimer);
@@ -2294,18 +2326,29 @@
             }
             lastSyncedCount = renderedCount;
             try { pageFlip.updateFromImages(currentUrls()); applyDpr(); } catch (e) {}
-          }, 500);
+          }, 250);
         }
         function renderLoop(token){
           function step(){
             if (token !== openToken || !reader.classList.contains('open')) return;
+            var flipState = '';
+            try { flipState = pageFlip ? pageFlip.getState() : ''; } catch (e) {}
+            if (flipState === 'flipping' || flipState === 'user_fold'){
+              setTimeout(step, 220); return; // never compete with a flip
+            }
             var idx = nextToRender();
             if (idx === -1){ updateProgress(); maybeSyncImages(true); return; }
             renderLeaf(idx).then(function(){
               updateProgress();
               maybeSyncImages(false);
-              // Yield between pages so flipping stays at 60fps.
-              if (window.requestIdleCallback) requestIdleCallback(step, { timeout: 120 });
+              // Nearby pages: prompt. Far pages: idle-throttled so
+              // flipping stays at 60fps and CPU stays cool.
+              var far = idx > currentIndex + 9;
+              if (far && window.requestIdleCallback)
+                requestIdleCallback(step, { timeout: 900 });
+              else if (far) setTimeout(step, 140);
+              else if (window.requestIdleCallback)
+                requestIdleCallback(step, { timeout: 120 });
               else setTimeout(step, 0);
             }).catch(function(){
               // Retry a stalled/failed page a few times in the background;
@@ -2469,6 +2512,7 @@
             (orientation !== 'portrait' && idx + 2 >= leaves.length && idx !== 0);
           if (orientation !== 'portrait' && idx === 0) nextBtn.disabled = leaves.length < 2;
           applyBookTransform();
+          updateProgress();
         }
         function initFlip(PageFlip){
           bookEl.textContent = '';
@@ -2672,6 +2716,7 @@
         }
         function openAlbum(album){
           var token = ++openToken;
+          currentAlbum = album; readerReady = false;
           titleEl.textContent = album.title;
           reader.classList.add('open');
           reader.classList.add('loading');
@@ -2721,7 +2766,7 @@
               currentLoadingTask = loadingTask;
               armStall();
               loadingTask.onProgress = function(prog){
-                if (token !== openToken || settled) return;
+                if (token !== openToken || settled || readerReady) return;
                 armStall(); // bytes are moving: never a hard deadline
                 if (prog && prog.total){
                   var pct = Math.min(100, Math.round(prog.loaded / prog.total * 100));
@@ -2778,15 +2823,52 @@
             // page falls back to the widest known inside ratio (the
             // spread ratio), never to the cover/single ratio.
             var n = pdfDoc.numPages;
-            var probe = [];
-            for (var pp = 1; pp <= n; pp++) probe.push(pp);
-            return Promise.all(probe.map(function(pg){
-              return withTimeout(pdfDoc.getPage(pg), 20000, 'page probe timed out')
-                .then(function(page){
-                  var vp = page.getViewport({ scale: 1 });
-                  return { page: pg, ratio: vp.width / vp.height };
-                }).catch(function(){ return { page: pg, ratio: null }; });
-            })).then(function(found){
+            // Geometry cache: every page is still classified on first
+            // open; repeat opens reuse the verified ratios for this
+            // exact PDF instead of probing all pages again.
+            var geomKey = 'albumGeom:' + album.pdfUrl + ':' + n;
+            var cachedRatios = null;
+            try {
+              var rawGeom = localStorage.getItem(geomKey);
+              if (rawGeom){
+                var parsedGeom = JSON.parse(rawGeom);
+                if (Array.isArray(parsedGeom) && parsedGeom.length === n &&
+                    parsedGeom.every(function(r){ return r > 0.2 && r < 6; }))
+                  cachedRatios = parsedGeom;
+              }
+            } catch (e) {}
+            var probePromise;
+            if (cachedRatios){
+              probePromise = Promise.resolve(cachedRatios.map(function(r, i){
+                return { page: i + 1, ratio: r };
+              }));
+            } else {
+              // Bounded-parallel probe (10 at a time): still every page,
+              // never inferred from the first pages.
+              var foundAll = new Array(n), nextPage = 1;
+              var workers = [];
+              for (var wI = 0; wI < Math.min(10, n); wI++){
+                workers.push((function worker(){
+                  if (nextPage > n) return Promise.resolve();
+                  var pg = nextPage++;
+                  return withTimeout(pdfDoc.getPage(pg), 10000, 'page probe timed out')
+                    .then(function(page){
+                      var vp = page.getViewport({ scale: 1 });
+                      foundAll[pg - 1] = { page: pg, ratio: vp.width / vp.height };
+                    }).catch(function(){
+                      foundAll[pg - 1] = { page: pg, ratio: null };
+                    }).then(worker);
+                })());
+              }
+              probePromise = Promise.all(workers).then(function(){ return foundAll; });
+            }
+            return probePromise.then(function(found){
+              if (!cachedRatios && found.every(function(f){ return f.ratio; })){
+                try {
+                  localStorage.setItem(geomKey, JSON.stringify(
+                    found.map(function(f){ return Math.round(f.ratio * 10000) / 10000; })));
+                } catch (e) {}
+              }
               var byPage = {};
               found.forEach(function(f){ if (f.ratio) byPage[f.page] = f.ratio; });
               var inside = 0;
@@ -2805,6 +2887,11 @@
               leafUrls = new Array(leaves.length).fill(null);
               leafJobs = new Array(leaves.length).fill(null);
               leafFailures = new Array(leaves.length).fill(0);
+              var cachedLeaves = albumLeafCache.get(album.pdfUrl);
+              if (cachedLeaves && cachedLeaves.length === leaves.length){
+                leafUrls = cachedLeaves.slice();
+                renderedCount = leafUrls.filter(Boolean).length;
+              }
               return loaded.PageFlip;
             });
           }).then(function(PageFlip){
@@ -2814,29 +2901,26 @@
             // timeout so a slow page cannot block opening; unrendered
             // leaves keep preparing in the background render loop.
             var first = Math.min(3, leaves.length);
-            var chain = Promise.resolve();
+            var firstJobs = [];
             for (var i = 0; i < first; i++){
-              (function(idx){
-                chain = chain.then(function(){
-                  if (token !== openToken) return;
-                  return withTimeout(renderLeaf(idx), 30000, 'leaf render timed out')
-                    .catch(function(){});
-                });
-              })(i);
+              firstJobs.push(withTimeout(renderLeaf(i), 20000, 'leaf render timed out')
+                .catch(function(){}));
             }
-            return chain.then(function(){
+            return Promise.all(firstJobs).then(function(){
               if (token !== openToken) return;
-              var decodes = leafUrls.slice(0, 3).filter(Boolean).map(function(url){
-                var img = new Image(); img.src = url;
-                return img.decode ? img.decode().catch(function(){}) : Promise.resolve();
-              });
-              return withTimeout(Promise.all(decodes), 1500, 'decode').catch(function(){});
+              if (!leafUrls[0]) return;
+              var img = new Image(); img.src = leafUrls[0];
+              return withTimeout(
+                img.decode ? img.decode().catch(function(){}) : Promise.resolve(),
+                600, 'decode').catch(function(){});
             }).then(function(){
               if (token !== openToken) return;
               reader.classList.remove('loading');
               statusEl.hidden = true;
+              readerReady = true; // cover flippable: no loading text/bar hold
               initFlip(PageFlip);
               updateProgress();
+              setTimeout(updateProgress, 1300);
               renderLoop(token);
               showControls();
             });
@@ -2878,8 +2962,22 @@
           if (pageFlip){ try { pageFlip.destroy(); } catch (e) {} pageFlip = null; }
           bookEl.textContent = ''; bookEl.hidden = true;
           if (pdfDoc){ try { pdfDoc.destroy(); } catch (e) {} pdfDoc = null; }
-          objectUrls.forEach(function(u){ try { URL.revokeObjectURL(u); } catch (e) {} });
+          // Keep rendered leaves for instant reopen this session
+          // (max 2 albums; evicted album urls are revoked).
+          if (currentAlbum && leaves.length && leafUrls.some(Boolean)){
+            albumLeafCache.delete(currentAlbum.pdfUrl);
+            albumLeafCache.set(currentAlbum.pdfUrl, leafUrls.slice());
+            while (albumLeafCache.size > 2){
+              var evictKey = albumLeafCache.keys().next().value;
+              (albumLeafCache.get(evictKey) || []).forEach(function(u){
+                if (u && u.indexOf('blob:') === 0)
+                  try { URL.revokeObjectURL(u); } catch (e) {}
+              });
+              albumLeafCache.delete(evictKey);
+            }
+          }
           objectUrls = []; leafUrls = []; leafJobs = []; leafFailures = []; leaves = []; pageCanvasCache.clear();
+          currentAlbum = null; readerReady = false;
           progressEl.textContent = '';
           zoomScale = 1; panX = 0; panY = 0;
           bookFlipping = false; lastBookMode = '';
@@ -3081,6 +3179,7 @@
             if (ticking) return;
             ticking = true;
             requestAnimationFrame(function(){
+              if (document.body.classList.contains('reader-open')){ ticking = false; return; }
               var y = Math.min(window.scrollY * 0.035, 42);
               decor.style.transform = 'translateY(' + (-y).toFixed(1) + 'px)';
               ticking = false;
