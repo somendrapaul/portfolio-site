@@ -1062,6 +1062,101 @@
         .bg-decor{ transform:none !important; }
       }
     </style>
+    <style id="framer-pack-style">
+      /* Top Framer-like pack 2 Jan 2027 — general agency qualities only,
+         no reference to Somendra's separate Framer project. */
+      :root{ --max:1120px; }
+      .scroll-progress{ position:fixed; top:0; left:0; right:0; height:3px; z-index:60; pointer-events:none; background:transparent; }
+      .scroll-progress i{ display:block; height:100%; width:100%; transform:scaleX(0); transform-origin:left; background:linear-gradient(90deg,var(--color-amber-500),var(--primary),var(--color-red-500)); }
+      body.reader-open .scroll-progress{ display:none; }
+
+      /* Hero: bolder type, festive glow, collage float cards */
+      .hero{ position:relative; padding:64px 0 30px; isolation:isolate; }
+      .hero::before{ content:""; position:absolute; inset:-40px -8% auto; height:520px; z-index:-1; pointer-events:none;
+        background:radial-gradient(560px 300px at 18% 8%, color-mix(in srgb,var(--color-amber-400) 30%,transparent), transparent 65%),
+                   radial-gradient(620px 340px at 88% 22%, color-mix(in srgb,var(--color-red-500) 22%,transparent), transparent 68%); filter:blur(6px); }
+      .hero h1{ font-size:clamp(42px,6.2vw,74px); line-height:1.02; font-weight:800; letter-spacing:-.04em; max-width:860px; }
+      .hero .lead{ font-size:clamp(17px,2vw,20px); line-height:1.55; max-width:700px; }
+      .hero-img{ border-radius:28px; box-shadow:0 34px 80px color-mix(in srgb,var(--foreground) 18%,transparent); }
+      .hero-img>img{ aspect-ratio:16/8.2; }
+      .float-card{ position:absolute; z-index:3; display:flex; align-items:center; gap:10px; padding:8px 14px 8px 8px; border-radius:16px;
+        background:color-mix(in srgb,var(--card) 82%,transparent); border:1px solid color-mix(in srgb,var(--foreground) 12%,transparent);
+        backdrop-filter:blur(14px) saturate(1.5); -webkit-backdrop-filter:blur(14px) saturate(1.5);
+        box-shadow:0 18px 40px color-mix(in srgb,var(--foreground) 20%,transparent); font-weight:600; font-size:14px; color:var(--foreground); }
+      .float-card img{ width:46px; height:46px; border-radius:11px; object-fit:cover; display:block; }
+      .float-a{ top:18px; right:18px; animation:fm-float 6s ease-in-out infinite; }
+      .float-b{ left:18px; top:42%; animation:fm-float 7s ease-in-out -2s infinite; }
+      .float-c{ right:22px; bottom:64px; animation:fm-float 6.5s ease-in-out -4s infinite; }
+      @keyframes fm-float{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-9px); } }
+      html.motion-on .float-card{ animation-name:fm-float; }
+      html.hero-done .float-card{ opacity:1 !important; }
+
+      /* Marquee */
+      .marquee{ margin:26px 0 6px; padding:16px 0; overflow:hidden; border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+        -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); }
+      .marquee-track{ display:flex; gap:0; width:max-content; animation:fm-marquee 28s linear infinite; }
+      .marquee:hover .marquee-track{ animation-play-state:paused; }
+      .marquee-track span{ display:inline-flex; align-items:center; gap:26px; padding-right:26px; font-size:clamp(20px,3vw,30px); font-weight:750; letter-spacing:-.02em; white-space:nowrap; color:var(--foreground); }
+      .marquee-track b{ color:var(--primary); font-weight:750; }
+      @keyframes fm-marquee{ to{ transform:translateX(-50%); } }
+
+      /* Bento services */
+      #services .bento{ display:grid; grid-template-columns:repeat(6,1fr); gap:14px; }
+      #services .bento .card{ border-radius:24px; padding:0; overflow:hidden; display:flex; flex-direction:column; }
+      #services .bento .card:nth-child(1){ grid-column:span 3; } #services .bento .card:nth-child(2){ grid-column:span 3; }
+      #services .bento .card:nth-child(3){ grid-column:span 2; } #services .bento .card:nth-child(4){ grid-column:span 4; }
+      .service-img{ width:100%; height:170px; object-fit:cover; object-position:top center; display:block; transition:transform .65s var(--ease-out); }
+      #services .bento .card:nth-child(3) .service-img{ height:140px; }
+      #services .bento .card:nth-child(4) .service-img{ height:200px; }
+      .service-body{ padding:20px 22px 22px; }
+      @media (hover:hover) and (pointer:fine){ #services .bento .card:hover .service-img{ transform:scale(1.05); } }
+
+      /* Premium work cards */
+      .work{ border-radius:24px; }
+      .work-media{ border-radius:24px 24px 0 0; }
+      .work-cat{ position:absolute; top:12px; left:12px; z-index:2; padding:6px 11px; border-radius:999px; font-size:12px; font-weight:650; line-height:16px;
+        color:var(--foreground); background:color-mix(in srgb,var(--card) 84%,transparent); border:1px solid color-mix(in srgb,var(--foreground) 12%,transparent);
+        backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); pointer-events:none; }
+      .work-media::before{ content:"↗"; position:absolute; top:12px; right:12px; z-index:2; width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+        background:var(--primary); color:var(--primary-foreground); font-size:18px; font-weight:700; opacity:0; transform:translateY(-6px) scale(.9);
+        transition:opacity .3s ease, transform .35s var(--ease-spring); pointer-events:none; }
+      .work:hover .work-media::before,.work-media:focus-visible::before{ opacity:1; transform:none; }
+      .work-body{ padding:20px 22px 22px; }
+      .work-body h3{ letter-spacing:-.015em; }
+
+      /* Sticky section heads (desktop) */
+      @media (min-width:701px){
+        .sec-head{ position:sticky; top:96px; z-index:5; padding:14px 18px; margin:0 -18px 18px; border-radius:18px;
+          background:color-mix(in srgb,var(--background) 78%,transparent); backdrop-filter:blur(14px) saturate(1.4); -webkit-backdrop-filter:blur(14px) saturate(1.4); }
+        .sec-head h2{ font-size:clamp(30px,4vw,42px); font-weight:780; letter-spacing:-.03em; }
+      }
+
+      /* Big footer CTA */
+      .big-cta{ margin:54px 0 8px; padding:clamp(34px,6vw,64px); border-radius:32px; text-align:center; color:var(--color-white); overflow:hidden; position:relative; isolation:isolate;
+        background:radial-gradient(700px 360px at 15% 0%, color-mix(in srgb,var(--color-amber-400) 55%,transparent), transparent 62%),
+                   linear-gradient(135deg, var(--color-red-700,#b91c1c), var(--primary) 58%, var(--color-amber-600,#d97706));
+        box-shadow:0 34px 80px color-mix(in srgb,var(--primary) 34%,transparent); }
+      .big-cta h2{ margin:0; font-size:clamp(40px,7vw,76px); line-height:1.02; font-weight:850; letter-spacing:-.04em; }
+      .big-cta p{ margin:18px auto 0; max-width:640px; font-size:clamp(16px,2vw,19px); line-height:1.55; opacity:.92; }
+      .big-cta .cta{ justify-content:center; margin-top:28px; }
+      .big-cta .btn{ background:var(--color-white); color:#7f1d1d; border-color:transparent; }
+      .big-cta .btn.wa{ background:light-dark(var(--color-green-700),var(--color-green-600)); color:var(--color-white); }
+
+      @media (max-width:700px){
+        .hero{ padding-top:38px; } .hero-img>img{ aspect-ratio:16/10; }
+        .float-b{ display:none; } .float-a{ top:12px; right:12px; } .float-c{ right:12px; bottom:58px; }
+        .float-card{ font-size:13px; padding:6px 11px 6px 6px; } .float-card img{ width:38px; height:38px; }
+        #services .bento{ grid-template-columns:1fr; }
+        #services .bento .card{ grid-column:span 1 !important; }
+        .service-img,#services .bento .card:nth-child(3) .service-img,#services .bento .card:nth-child(4) .service-img{ height:150px; }
+        .big-cta{ border-radius:26px; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .marquee-track,.float-card{ animation:none !important; }
+        .scroll-progress{ display:none; }
+      }
+    </style>
+
   </head>
   <body>
     <!-- Google Tag Manager (noscript) -->
@@ -1093,6 +1188,7 @@
       <span class="shape tri"></span>
     </div>
 
+    <div class="scroll-progress" aria-hidden="true"><i id="scrollProgressBar"></i></div>
     <header class="topbar">
       <div class="topbar-in">
         <div class="brand"><span class="avatar" aria-hidden="true">SP</span><span class="full">Somendra Paul</span><span style="color:var(--muted-foreground);font-weight:400">Studio</span></div>
@@ -1128,6 +1224,9 @@
 
           <figure class="hero-img" style="margin-left:0;margin-right:0">
             <img src="assets/img-001.jpg" alt="Real Durga Puja invitation card designed for Manashi Para Durga Puja Committee, Dum Dum Cantonment — goddess Durga in gold on a deep red festive background with Bengali invitation text" />
+            <span class="float-card float-a"><img src="assets/img-014.jpg" alt="" loading="lazy" />Wedding Album</span>
+            <span class="float-card float-b"><img src="assets/img-068.svg" alt="" loading="lazy" />Branding</span>
+            <span class="float-card float-c"><img src="assets/img-072.svg" alt="" loading="lazy" />Print Ready</span>
             <figcaption class="hero-cap"><span>Real work: Sarbojanin Sri Sri Durga Puja invitation — Manashi Para, Dum Dum Cantonment</span><span>Print-ready festive design</span></figcaption>
           </figure>
 
@@ -1138,32 +1237,49 @@
           </div>
         </div>
 
+
+        <div class="marquee" aria-label="Wedding Albums, Branding, Banners, Invitations, Print Design">
+          <div class="marquee-track"><span>Wedding Albums <b>•</b> Branding <b>•</b> Banners <b>•</b> Invitations <b>•</b> Print Design <b>•</b> Wedding Albums <b>•</b> Branding <b>•</b> Banners <b>•</b> Invitations <b>•</b> Print Design <b>•</b> </span><span aria-hidden="true">Wedding Albums <b>•</b> Branding <b>•</b> Banners <b>•</b> Invitations <b>•</b> Print Design <b>•</b> Wedding Albums <b>•</b> Branding <b>•</b> Banners <b>•</b> Invitations <b>•</b> Print Design <b>•</b> </span></div>
+        </div>
+
         <!-- SERVICES -->
         <section id="services">
           <div class="sec-head">
             <h2 class="text-title-1">What I do</h2>
             <p>Everything a local business, publisher or celebration needs — designed once, delivered print-ready, in the exact size you asked for.</p>
           </div>
-          <div class="grid2">
+          <div class="bento">
             <article class="card">
+              <img class="service-img" src="assets/img-068.svg" alt="" loading="lazy" />
+              <div class="service-body">
               <h3 class="text-title-3">Branding &amp; Logo Design</h3>
               <p>Identities that stay recognisable on a shop board, a visiting card and a phone screen alike.</p>
               <ul><li>Logo design &amp; brand marks</li><li>Business cards, letterheads &amp; envelopes</li><li>Labels, stickers &amp; packaging basics</li></ul>
+              </div>
             </article>
             <article class="card">
+              <img class="service-img" src="assets/img-054.jpg" alt="" loading="lazy" />
+              <div class="service-body">
               <h3 class="text-title-3">Graphics &amp; Social Media</h3>
               <p>Engaging posts and campaign creatives, sized correctly for every platform.</p>
               <ul><li>Social media posts &amp; campaigns</li><li>Posters, flyers &amp; handbills</li><li>Image editing &amp; retouching</li></ul>
+              </div>
             </article>
             <article class="card">
+              <img class="service-img" src="assets/img-016.jpg" alt="" loading="lazy" />
+              <div class="service-body">
               <h3 class="text-title-3">Print Design</h3>
               <p>My newspaper years show here — clean layouts, accurate typography, no surprises at the press.</p>
               <ul><li>Banners, flex &amp; shop boards — exact ft / inch sizes</li><li>Menus, bills, coupons &amp; brochures</li><li>Newspaper &amp; editorial layout</li></ul>
+              </div>
             </article>
             <article class="card">
+              <img class="service-img" src="assets/img-001.jpg" alt="" loading="lazy" />
+              <div class="service-body">
               <h3 class="text-title-3">Festive &amp; Invitation Design</h3>
               <p>A speciality: Bengali festive work where spelling and tradition have to be exactly right.</p>
               <ul><li>Durga Puja, Saraswati Puja &amp; Jagadhatri Puja designs</li><li>Wedding cards &amp; invitation videos</li><li>Bold decorative Bengali typography</li></ul>
+              </div>
             </article>
           </div>
         </section>
@@ -1638,6 +1754,16 @@
           <p class="text-footnote" style="color:var(--muted-foreground);margin-top:12px">Based in Dum Dum, Kolkata · Working with clients remotely · IST (UTC +5:30)</p>
         </section>
       </main>
+
+
+        <section class="big-cta" aria-label="Start an enquiry">
+          <h2>Let&rsquo;s work together</h2>
+          <p>Tell me the design, the exact size, and when you need it. Banners, branding, festive work, invitations, social posts — if it can be printed or posted, I can design it.</p>
+          <div class="cta">
+            <a class="btn wa" href="https://wa.me/917209733998?text=Hello%20Somendra%2C%20I%20saw%20your%20portfolio%20and%20I%27d%20like%20to%20enquire%20about%20a%20design." target="_blank" rel="noopener">Chat on WhatsApp</a>
+            <a class="btn" href="#contact">Send enquiry</a>
+          </div>
+        </section>
 
       <footer>
         <span>© Somendra Paul Studio — Somendra Paul, Graphic Designer</span>
@@ -3185,6 +3311,50 @@
               ticking = false;
             });
           }, { passive:true });
+        }
+      })();
+    </script>
+
+    <script id="framer-pack-script">
+      (function(){
+        /* Scroll progress (transform only, rAF-throttled) */
+        var bar = document.getElementById('scrollProgressBar');
+        if (bar){
+          var ticking = false;
+          var update = function(){
+            ticking = false;
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            var p = max > 0 ? Math.min(window.scrollY / max, 1) : 0;
+            bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+          };
+          window.addEventListener('scroll', function(){
+            if (!ticking){ ticking = true; requestAnimationFrame(update); }
+          }, { passive:true });
+          window.addEventListener('resize', update, { passive:true });
+          update();
+        }
+        /* Category pill on each work image, from its existing data-cat */
+        var labels = { festive:'Festive', banner:'Banners & Flex', poster:'Posters', branding:'Branding', social:'Social Media', print:'Invites & Editorial' };
+        document.querySelectorAll('#workGrid .work').forEach(function(card){
+          var media = card.querySelector('.work-media');
+          if (!media || media.querySelector('.work-cat')) return;
+          var first = (card.getAttribute('data-cat') || '').split(/\s+/)[0];
+          if (!labels[first]) return;
+          var pill = document.createElement('span');
+          pill.className = 'work-cat';
+          pill.textContent = labels[first];
+          media.appendChild(pill);
+        });
+        /* Reveal marquee + big CTA with the existing motion layer */
+        if (document.documentElement.classList.contains('motion-on') && 'IntersectionObserver' in window){
+          var io2 = new IntersectionObserver(function(entries){
+            entries.forEach(function(en){
+              if (en.isIntersecting){ en.target.classList.add('rv-in'); io2.unobserve(en.target); }
+            });
+          }, { threshold:0.12 });
+          document.querySelectorAll('.marquee,.big-cta').forEach(function(el){
+            el.classList.add('rv'); io2.observe(el);
+          });
         }
       })();
     </script>
