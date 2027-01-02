@@ -968,6 +968,95 @@
         .cookie-btn{ padding:8px 12px; }
       }
     </style>
+  
+    <style id="framer-motion-style">
+      /* Framer-like motion layer 2 Jan 2027 — vanilla, transform/opacity only.
+         Hidden states are applied by JS only (html.motion-on), so no-JS and
+         reduced-motion visitors always see full content immediately. */
+      :root{ --ease-out:cubic-bezier(.22,.61,.21,1); --ease-spring:cubic-bezier(.34,1.4,.44,1); }
+
+      /* Page + header entrance */
+      html.motion-on .topbar{ animation:fm-drop .65s var(--ease-out) both; }
+      html.motion-on .wrap{ animation:fm-fade .5s ease-out both; }
+      @keyframes fm-drop{ from{ opacity:0; transform:translateY(-14px); } to{ opacity:1; transform:none; } }
+      @keyframes fm-fade{ from{ opacity:0; } to{ opacity:1; } }
+
+      /* Hero entrance stagger */
+      html.motion-on .hero .badge{ animation:fm-up .7s var(--ease-out) .05s both; }
+      html.motion-on .hero h1{ animation:fm-up .8s var(--ease-out) .14s both; }
+      html.motion-on .hero .lead{ animation:fm-up .8s var(--ease-out) .26s both; }
+      html.motion-on .hero .meta{ animation:fm-up .8s var(--ease-out) .36s both; }
+      html.motion-on .hero .cta{ animation:fm-up .8s var(--ease-out) .46s both; }
+      html.motion-on .hero-img{ animation:fm-clip 1s var(--ease-out) .55s both; }
+      html.motion-on .hero-img img{ animation:fm-imgzoom 1.4s var(--ease-out) .55s both; }
+      html.motion-on .hero-cap{ animation:fm-up .7s var(--ease-out) 1.05s both; }
+      html.motion-on .stats .stat{ animation:fm-up .7s var(--ease-out) backwards; }
+      html.motion-on .stats .stat:nth-child(1){ animation-delay:.95s; }
+      html.motion-on .stats .stat:nth-child(2){ animation-delay:1.05s; }
+      html.motion-on .stats .stat:nth-child(3){ animation-delay:1.15s; }
+      @keyframes fm-up{ from{ opacity:0; transform:translateY(24px); } to{ opacity:1; transform:none; } }
+      @keyframes fm-clip{ from{ opacity:0; clip-path:inset(0 0 100% 0 round 20px); transform:translateY(18px); } to{ opacity:1; clip-path:inset(0 0 0 0 round 20px); transform:none; } }
+      @keyframes fm-imgzoom{ from{ transform:scale(1.08); } to{ transform:scale(1); } }
+
+      /* Scroll reveal (once, IntersectionObserver adds .rv-in) */
+      html.motion-on .rv{ opacity:0; transform:translateY(24px); transition:opacity .75s var(--ease-out) var(--rv-d,0s), transform .75s var(--ease-out) var(--rv-d,0s); }
+      html.motion-on .rv.rv-in{ opacity:1; transform:none; }
+
+      /* Card hover lift + image zoom (pointer devices only) */
+      .work{ transition:transform .45s var(--ease-out), box-shadow .45s var(--ease-out), opacity .75s var(--ease-out) var(--rv-d,0s); }
+      .work-media{ overflow:hidden; }
+      .work-media img{ transition:transform .65s var(--ease-out); }
+      #services .card,.linkcard,.stat{ transition:transform .4s var(--ease-out), box-shadow .4s var(--ease-out), opacity .75s var(--ease-out) var(--rv-d,0s); }
+      .album-card.rv{ transition:opacity .75s var(--ease-out) var(--rv-d,0s), transform .75s var(--ease-out) var(--rv-d,0s), box-shadow .35s ease; }
+      .album-card.rv.rv-in{ transition:opacity .5s ease, transform .35s var(--ease-out), box-shadow .35s ease; }
+      @media (hover:hover) and (pointer:fine){
+        .work:hover{ transform:translateY(-6px); box-shadow:0 24px 48px color-mix(in srgb, var(--foreground) 14%, transparent); }
+        .work:hover .work-media img{ transform:scale(1.045); }
+        #services .card:hover,.linkcard:hover{ transform:translateY(-4px); box-shadow:0 20px 40px color-mix(in srgb, var(--foreground) 12%, transparent); }
+        .stat:hover{ transform:translateY(-3px); }
+        .tool{ transition:transform .3s var(--ease-spring), opacity .6s var(--ease-out) var(--rv-d,0s); }
+        .tool:hover{ transform:translateY(-2px) scale(1.04); }
+      }
+
+      /* Buttons, chips, nav */
+      .btn{ transition:transform .3s var(--ease-spring), box-shadow .3s ease, opacity .3s ease, filter .3s ease; }
+      @media (hover:hover) and (pointer:fine){
+        .btn:hover{ opacity:1; transform:translateY(-2px) scale(1.015); box-shadow:0 14px 28px color-mix(in srgb, var(--foreground) 16%, transparent); }
+      }
+      .btn:active{ transform:translateY(0) scale(.97); }
+      .top-cta span{ display:inline-block; transition:transform .3s var(--ease-out); }
+      .top-cta:hover span{ transform:translateX(3px); }
+      .chip{ transition:transform .3s var(--ease-spring), background .25s ease, color .25s ease, border-color .25s ease; }
+      @media (hover:hover) and (pointer:fine){ .chip:hover{ transform:translateY(-2px); } }
+      .chip:active{ transform:scale(.96); }
+      .nav a{ position:relative; }
+      .nav a::after{ content:""; position:absolute; left:10px; right:10px; bottom:4px; height:2px; border-radius:2px; background:var(--primary); transform:scaleX(0); transform-origin:left; transition:transform .35s var(--ease-out); }
+      .nav a:hover::after,.nav a:focus-visible::after{ transform:scaleX(1); }
+
+      /* Filter / Show-all card entrance */
+      html.motion-on .work.filter-in{ animation:fm-filter .55s var(--ease-out) var(--rv-d,0s) both; }
+      @keyframes fm-filter{ from{ opacity:0; transform:translateY(16px) scale(.985); } to{ opacity:1; transform:none; } }
+
+      /* Lightbox entrance */
+      html.motion-on .lightbox:not([hidden]){ animation:fm-fade .3s ease-out both; }
+      html.motion-on .lightbox:not([hidden]) img{ animation:fm-pop .45s var(--ease-spring) both; }
+      @keyframes fm-pop{ from{ opacity:0; transform:scale(.94) translateY(10px); } to{ opacity:1; transform:none; } }
+
+      /* Subtle background parallax (JS, desktop pointer only) */
+      .bg-decor{ will-change:transform; }
+
+      /* Mobile: lighter motion */
+      @media (max-width:700px){
+        html.motion-on .rv{ transform:translateY(14px); transition-duration:.55s,.55s; }
+        html.motion-on .hero h1,html.motion-on .hero .lead,html.motion-on .hero .meta,html.motion-on .hero .cta{ animation-duration:.6s; }
+        html.motion-on .hero-img{ animation-duration:.75s; }
+      }
+      /* Reduced motion: everything visible, no animation (global rule also applies) */
+      @media (prefers-reduced-motion: reduce){
+        html.motion-on .rv{ opacity:1 !important; transform:none !important; transition:none !important; }
+        .bg-decor{ transform:none !important; }
+      }
+    </style>
   </head>
   <body>
     <!-- Google Tag Manager (noscript) -->
@@ -2898,6 +2987,98 @@
             if (pageFlip){ pageFlip.update(); applyDpr(); syncUi(); settleBook(300); }
           }, 200);
         });
+      })();
+    </script>
+  
+    <script id="framer-motion-script">
+      (function(){
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce) return; /* content stays fully visible, no motion layer */
+        document.documentElement.classList.add('motion-on');
+
+        /* --- Stats count-up (final text restored exactly) --- */
+        function countUp(el){
+          var raw = el.textContent.trim();
+          var m = raw.match(/^(\d+)(.*)$/);
+          if (!m) return;
+          var target = parseInt(m[1], 10), suffix = m[2] || '';
+          var start = null, dur = 950;
+          function tick(ts){
+            if (!start) start = ts;
+            var t = Math.min((ts - start) / dur, 1);
+            var eased = 1 - Math.pow(1 - t, 3);
+            el.textContent = Math.round(target * eased) + suffix;
+            if (t < 1) requestAnimationFrame(tick);
+            else el.textContent = raw;
+          }
+          setTimeout(function(){ requestAnimationFrame(tick); }, 900);
+        }
+        document.querySelectorAll('.stats .stat b').forEach(countUp);
+
+        /* --- Scroll reveal, once only --- */
+        var SELECTOR = '.sec-head, #services .card, .work, .work-more, .album-card, .timeline .trow, #about .card, .step, .tool, .callout, .google-form-card, .linkcard, footer';
+        var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(entries){
+          entries.forEach(function(en){
+            if (en.isIntersecting){
+              en.target.classList.add('rv-in');
+              io.unobserve(en.target);
+            }
+          });
+        }, { threshold: 0.1, rootMargin: '0px 0px -6% 0px' }) : null;
+
+        function tagReveal(root){
+          var parents = new Map();
+          (root || document).querySelectorAll(SELECTOR).forEach(function(el){
+            if (el.classList.contains('rv')) return;
+            var parent = el.parentElement;
+            var idx = parents.get(parent) || 0;
+            parents.set(parent, idx + 1);
+            var step = el.classList.contains('work') ? 0.045 : 0.07;
+            el.style.setProperty('--rv-d', Math.min(idx * step, 0.35).toFixed(3) + 's');
+            el.classList.add('rv');
+            if (io) io.observe(el); else el.classList.add('rv-in');
+          });
+        }
+        tagReveal(document);
+
+        /* Album cards arrive async from /api/albums — reveal-tag them too */
+        var shelf = document.getElementById('albumShelf');
+        if (shelf && 'MutationObserver' in window){
+          new MutationObserver(function(){ tagReveal(shelf); }).observe(shelf, { childList:true, subtree:true });
+        }
+
+        /* --- Filter / Show-all entrance (runs after existing handlers) --- */
+        function animateVisibleWork(){
+          var visible = Array.prototype.slice.call(document.querySelectorAll('#workGrid .work:not(.hidden)'));
+          visible.forEach(function(card, i){
+            card.classList.add('rv-in');
+            card.style.setProperty('--rv-d', Math.min(i * 0.04, 0.32).toFixed(3) + 's');
+            card.classList.remove('filter-in');
+            void card.offsetWidth;
+            card.classList.add('filter-in');
+          });
+        }
+        document.querySelectorAll('.chip[data-filter]').forEach(function(chip){
+          chip.addEventListener('click', animateVisibleWork);
+        });
+        var showAllBtn = document.getElementById('showAllWork');
+        if (showAllBtn) showAllBtn.addEventListener('click', animateVisibleWork);
+
+        /* --- Subtle background parallax: desktop pointer only, rAF-throttled --- */
+        var decor = document.querySelector('.bg-decor');
+        var finePointer = window.matchMedia('(hover:hover) and (pointer:fine) and (min-width:701px)');
+        if (decor && finePointer.matches){
+          var ticking = false;
+          window.addEventListener('scroll', function(){
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(function(){
+              var y = Math.min(window.scrollY * 0.035, 42);
+              decor.style.transform = 'translateY(' + (-y).toFixed(1) + 'px)';
+              ticking = false;
+            });
+          }, { passive:true });
+        }
       })();
     </script>
   </body>
