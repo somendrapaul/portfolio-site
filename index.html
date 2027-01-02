@@ -2250,6 +2250,32 @@
         // edge. So when settled on cover/last, shift AND clip the blank
         // half away; while flipping, unclip so the turning page is whole.
         var bookFlipping = false, bookAnimTimer = null, lastBookMode = '';
+        var bookSettleTimer = null;
+        // A flip that cannot happen (extra Previous on the cover, extra
+        // Next on the last page, rapid clicks mid-flip) can leave
+        // bookFlipping stuck true with no flip/read event to clear it,
+        // so bookMode() stays 'spread' and the returned cover sits
+        // right-aligned with empty maroon on the left. After any flip
+        // activity, re-check the engine's own state/index once settled
+        // and re-apply centring from that truth.
+        function settleBook(delay){
+          clearTimeout(bookSettleTimer);
+          bookSettleTimer = setTimeout(function(){
+            if (!pageFlip || !reader.classList.contains('open')) return;
+            var state = '';
+            try { state = pageFlip.getState(); } catch (e) {}
+            if (state === 'flipping' || state === 'user_fold'){
+              settleBook(400); // still turning / corner held: check again
+              return;
+            }
+            bookFlipping = false;
+            try {
+              var idx = pageFlip.getCurrentPageIndex();
+              if (typeof idx === 'number' && idx >= 0) currentIndex = idx;
+            } catch (e) {}
+            syncUi();
+          }, delay == null ? 900 : delay);
+        }
         function bookMode(){
           if (orientation === 'portrait' || !leaves.length || bookFlipping) return 'spread';
           if (currentIndex === 0) return 'cover';
@@ -2378,7 +2404,17 @@
           pageFlip.on('changeState', function(e){
             var st = String(e.data || '');
             bookFlipping = (st === 'flipping' || st === 'user_fold');
-            applyBookTransform();
+            if (!bookFlipping){
+              // Settled: trust the engine index over the last flip event.
+              try {
+                var idx = pageFlip.getCurrentPageIndex();
+                if (typeof idx === 'number' && idx >= 0) currentIndex = idx;
+              } catch (err) {}
+              syncUi();
+            } else {
+              applyBookTransform();
+              settleBook(900);
+            }
           });
           pageFlip.on('flip', function(e){
             bookFlipping = false;
@@ -2386,6 +2422,7 @@
             if (zoomScale > 1.01){ zoomScale = 1; panX = 0; panY = 0; }
             syncUi(); showControls();
             maybeSyncImages(false);
+            settleBook(750);
           });
           pageFlip.on('changeOrientation', function(e){
             orientation = String(e.data || orientation);
@@ -2752,13 +2789,26 @@
           progressEl.textContent = '';
           zoomScale = 1; panX = 0; panY = 0;
           bookFlipping = false; lastBookMode = '';
+          clearTimeout(bookSettleTimer);
           bookEl.style.clipPath = 'none'; bookEl.style.transform = '';
           reader.classList.remove('controls-hidden');
           clearTimeout(controlsTimer);
           if (loadbar) loadbar.classList.remove('on');
         }
-        prevBtn.addEventListener('click', function(){ if (pageFlip) pageFlip.flipPrev('bottom'); });
-        nextBtn.addEventListener('click', function(){ if (pageFlip) pageFlip.flipNext('bottom'); });
+        function flipPrevGuarded(){
+          if (!pageFlip) return;
+          if (currentIndex <= 0){ settleBook(60); return; }
+          pageFlip.flipPrev('bottom');
+          settleBook(900);
+        }
+        function flipNextGuarded(){
+          if (!pageFlip) return;
+          if (currentIndex >= leaves.length - 1){ settleBook(60); return; }
+          pageFlip.flipNext('bottom');
+          settleBook(900);
+        }
+        prevBtn.addEventListener('click', flipPrevGuarded);
+        nextBtn.addEventListener('click', flipNextGuarded);
         document.getElementById('readerClose').addEventListener('click', closeAlbum);
         zoomBtn.addEventListener('click', function(){
           setZoom(zoomScale > 1.01 ? 1 : 1.8);
@@ -2771,7 +2821,7 @@
         });
         document.addEventListener('fullscreenchange', function(){
           fullBtn.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
-          setTimeout(function(){ sizeBook(); if (pageFlip){ pageFlip.update(); applyDpr(); } }, 60);
+          setTimeout(function(){ sizeBook(); if (pageFlip){ pageFlip.update(); applyDpr(); syncUi(); settleBook(300); } }, 60);
         });
         ['mousemove','touchstart'].forEach(function(ev){
           reader.addEventListener(ev, showControls, { passive: true });
@@ -2828,6 +2878,7 @@
           pageFlip.turnToPage(target);
           syncUi();
           maybeSyncImages(false);
+          settleBook(300);
         });
         document.addEventListener('keydown', function(e){
           if (!reader.classList.contains('open')) return;
@@ -2836,15 +2887,15 @@
             else if (zoomScale > 1.01) setZoom(1);
             else closeAlbum();
           }
-          else if (e.key === 'ArrowRight' && pageFlip) pageFlip.flipNext('bottom');
-          else if (e.key === 'ArrowLeft' && pageFlip) pageFlip.flipPrev('bottom');
+          else if (e.key === 'ArrowRight') flipNextGuarded();
+          else if (e.key === 'ArrowLeft') flipPrevGuarded();
         });
         window.addEventListener('resize', function(){
           if (!reader.classList.contains('open') || !pageFlip) return;
           clearTimeout(resizeTimer);
           resizeTimer = setTimeout(function(){
             sizeBook();
-            if (pageFlip){ pageFlip.update(); applyDpr(); syncUi(); }
+            if (pageFlip){ pageFlip.update(); applyDpr(); syncUi(); settleBook(300); }
           }, 200);
         });
       })();
